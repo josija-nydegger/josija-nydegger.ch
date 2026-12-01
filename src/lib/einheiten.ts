@@ -113,6 +113,8 @@ def(['t'], 1e3, [0, 1, 0, 0]);                      // Tonne = 1000 kg
 def(['s'], 1, [0, 0, 1, 0], 'm');
 def(['min'], 60, [0, 0, 1, 0]);                     // Minute
 def(['h'], 3600, [0, 0, 1, 0]);                     // Stunde (hPa bleibt Hektopascal: längste Einheit zuerst)
+def(['d', 'Tag', 'Tage'], 86400, [0, 0, 1, 0]);     // Tag (Bewehrung «d12» wird vorher erkannt)
+def(['Jahr', 'Jahre'], 365.25 * 86400, [0, 0, 1, 0]); // Jahr = 365.25 Tage
 def(['Hz'], 1, [0, 0, -1, 0], 'kMG');               // Frequenz
 def(['U'], 1, [0, 0, 0, 0]);                        // Umdrehung (Zählung), für U/min
 def(['ha'], 1e4, [2, 0, 0, 0]);                     // Hektar = 10'000 m²
@@ -605,9 +607,9 @@ const CATEGORIES: Category[] = [
     hint: 'kN/m kann eine Linienlast oder eine Federsteifigkeit sein. Die Umrechnung ist dieselbe (1 kN/m = 1 N/mm).'
   },
   {
-    name: 'Flächenlast / Spannung', units: ['Pa', 'kPa', 'MPa', 'N/m²', 'kN/m²', 'N/mm²', 'kN/cm²', 'bar'],
-    prefer: ['MPa', 'kN/m²', 'kN/cm²', 'N/mm²', 'kPa', 'bar', 'N/m²', 'Pa'],
-    hint: 'kN/m² und MPa haben dieselbe Dimension: Flächenlast oder Spannung (1 kN/m² = 0.001 MPa).',
+    name: 'Flächenlast / Spannung / E-Modul', units: ['Pa', 'kPa', 'MPa', 'N/m²', 'kN/m²', 'N/mm²', 'kN/mm²', 'MN/m²', 'kN/cm²', 'bar'],
+    prefer: ['N/mm²', 'kN/m²', 'kPa', 'MPa', 'kN/mm²', 'MN/m²'],
+    hint: 'kN/m² und MPa haben dieselbe Dimension: Flächenlast, Spannung oder E-Modul (1 kN/m² = 0.001 MPa, 1 kN/mm² = 1000 N/mm²).',
     viaG: { name: 'Masse pro Fläche', units: ['kg/m²'] }
   },
   {
@@ -616,21 +618,25 @@ const CATEGORIES: Category[] = [
     hint: 'rad ist dimensionslos: kNm/rad hat dieselbe Dimension wie ein Moment (kNm). Die Bedeutung ergibt sich aus der Eingabe.'
   },
   {
-    name: 'Moment / Energie', units: ['Nmm', 'Nm', 'kNcm', 'kNm'], prefer: ['kNm', 'kNcm', 'Nm', 'Nmm'],
+    name: 'Moment / Energie', units: ['Nmm', 'Nm', 'kNcm', 'kNm', 'MNm'], prefer: ['kNm', 'MNm', 'Nm', 'Nmm'],
     hint: 'kNm kann ein Moment oder eine Energie (Arbeit) sein: 1 kNm = 1 kJ.'
   },
   {
-    name: 'Bewehrung pro Meter', units: ['mm²/m', 'cm²/m'], prefer: ['cm²/m', 'mm²/m'],
+    name: 'Bewehrung pro Meter', units: ['mm²/m', 'cm²/m'], prefer: ['mm²/m', 'cm²/m'],
     match: u => u.includes('/'),
     hint: 'Bewehrung pro Meter hat die Dimension einer Länge (1 cm²/m = 0.1 mm).'
   },
-  { name: 'Länge', units: ['mm', 'cm', 'm'], prefer: ['m', 'mm', 'cm'] },
-  { name: 'Fläche', units: ['mm²', 'cm²', 'm²', 'ha'], prefer: ['cm²', 'mm²', 'm²', 'ha'] },
+  { name: 'Länge', units: ['mm', 'cm', 'm'], prefer: ['m', 'mm'] },
+  { name: 'Fläche', units: ['mm²', 'cm²', 'm²', 'ha'], prefer: ['mm²', 'm²', 'ha'] },
   {
-    name: 'Volumen / Widerstandsmoment', units: ['mm³', 'cm³', 'm³', 'l'], prefer: ['cm³', 'mm³', 'm³', 'l'],
+    name: 'Volumen / Widerstandsmoment', units: ['mm³', 'cm³', 'm³', 'l'], prefer: ['mm³', 'm³'],
     hint: 'mm³ kann ein Volumen, ein Widerstandsmoment oder ein statisches Moment sein.'
   },
-  { name: 'Trägheitsmoment', units: ['mm⁴', 'cm⁴', 'm⁴'], prefer: ['cm⁴', 'mm⁴', 'm⁴'] },
+  { name: 'Trägheitsmoment', units: ['mm⁴', 'cm⁴', 'm⁴'], prefer: ['mm⁴', 'm⁴'] },
+  {
+    name: 'Krümmung', units: ['1/m', 'mrad/m'], prefer: ['mrad/m', '1/m'],
+    hint: 'Krümmung in 1/m oder mrad/m (SIA 260, 1.3.2): 1 mrad/m = 0.001 1/m.'
+  },
   { name: 'Dichte', units: ['kg/m³', 't/m³'], viaG: { name: 'Wichte', units: ['kN/m³'] } },
   {
     name: 'Wichte / Bettungsmodul', units: ['kN/m³', 'MN/m³'],
@@ -642,8 +648,17 @@ const CATEGORIES: Category[] = [
   { name: 'Temperaturdifferenz', units: ['K', '°C'] },
   { name: 'Beschleunigung', units: ['m/s²'] },
   // Zeit, Geschwindigkeit, Durchfluss, Frequenz
-  { name: 'Zeit', units: ['s', 'min', 'h'], prefer: ['h', 'min', 's'] },
-  { name: 'Geschwindigkeit', units: ['m/s', 'km/h'], prefer: ['km/h', 'm/s'] },
+  {
+    name: 'Zeit', units: ['s', 'min', 'h', 'd', 'Jahr'], prefer: ['h', 'min', 's', 'd', 'Jahr'],
+    hint: '1 d = 24 h, 1 Jahr = 365.25 d.'
+  },
+  {
+    name: 'Geschwindigkeit / Durchlässigkeit', units: ['m/s', 'km/h'], prefer: ['m/s', 'km/h'],
+    hint: 'm/s ist auch die Einheit des Durchlässigkeitskoeffizienten k (SIA 260, 1.3.2).'
+  },
+  {
+    name: 'Konsolidierungsbeiwert', units: ['m²/s', 'm²/d', 'm²/Jahr'], prefer: ['m²/s', 'm²/Jahr', 'm²/d']
+  },
   { name: 'Durchfluss', units: ['l/s', 'l/min', 'm³/s', 'm³/h'], prefer: ['l/s', 'm³/h', 'l/min', 'm³/s'] },
   {
     name: 'Frequenz', units: ['Hz', 'kHz', '1/min'], prefer: ['Hz', 'kHz', '1/min'],
@@ -1048,6 +1063,8 @@ function convertRebar(terms: RebarTerm[], targetText: string | null, g: number, 
   if (terms.length > 1) steps.push(`Summe = ${sx(total)} ${perMeter ? 'mm²/m' : 'mm²'}`);
   const base = convertUnits(String(total) + (perMeter ? ' mm2/m' : ' mm2'), targetText, g, sig);
   base.groups.forEach(gr => gr.rows.forEach(r => { r.input = false; }));
+  // Ohne Zieleinheit: Hauptresultat in mm²/m bzw. mm² (SIA 260, 1.3.2), nicht in einer anderen Einheit
+  if (!targetText) base.main = makeRow(perMeter ? 'mm²/m' : 'mm²', total, sig);
   steps.push(`= ${base.main.display}`);
   hints.push('Querschnitt pro Stab π·d²/4 mit dem Nenndurchmesser d in mm.');
   return {

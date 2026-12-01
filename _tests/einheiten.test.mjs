@@ -217,6 +217,24 @@ yes('rad/s: Hinweis auf Kreisfrequenz', convert('10 rad/s in Hz').hints.some(h =
 chk('1 ha = 10\'000 m²', val('1 ha in m2'), 10000);
 eq('2 ha ohne Ziel: Hauptresultat in m²', convert('2 ha').main.display, '20’000 m²');
 
+// ---------- 12b) Einheiten nach SIA 260, Ziffer 1.3.2 ----------
+chk('1 MNm = 1000 kNm', val('1 MNm in kNm'), 1000);
+yes('MNm in der Liste der Momente', convert('250 kNm').groups[0].rows.some(r => r.unit === 'MNm'));
+chk('1 kN/mm² = 1000 N/mm²', val('1 kN/mm2 in N/mm2'), 1000);
+chk('1 MN/m² = 1 N/mm²', val('1 MN/m2 in N/mm2'), 1);
+eq('210 kN/mm² ohne Ziel: in N/mm²', convert('210 kN/mm2').main.display, '210’000 N/mm²');
+eq('30 N/mm² ohne Ziel: in kN/m² (nicht kN/cm²)', convert('30 N/mm2').main.display, '30’000 kN/m²');
+chk('3 mrad/m = 0.003 1/m', val('3 mrad/m in 1/m'), 0.003);
+yes('1/m ohne Ziel: Kategorie Krümmung', convert('0.003 1/m').category === 'Krümmung');
+chk('1 d = 24 h', val('1 d in h'), 24);
+chk('2 Tage = 48 h', val('2 Tage in h'), 48);
+chk('1 Jahr = 365.25 d', val('1 Jahr in d'), 365.25);
+yes('d12 s15 bleibt Bewehrung (nicht Tage)', convert('d12 s15').kind === 'rebar');
+chk('Konsolidierungsbeiwert: 1 m²/Jahr in m²/s', val('1 m2/Jahr in m2/s'), 1 / (365.25 * 86400));
+yes('m²/s ohne Ziel: Kategorie Konsolidierungsbeiwert', convert('1e-7 m2/s').category === 'Konsolidierungsbeiwert');
+eq('1 cm⁴ ohne Ziel: in mm⁴', convert('1 cm4').main.display, '10’000 mm⁴');
+eq('1 cm² ohne Ziel: in mm²', convert('1 cm2').main.display, '100 mm²');
+
 // ---------- 13) Energie und Bauphysik ----------
 chk('1 kWh = 3.6 MJ', val('1 kWh in MJ'), 3.6);
 chk('1 kWh = 3600 kNm', val('1 kWh in kNm'), 3600);
@@ -246,7 +264,7 @@ chk('Klammer in Zieleinheit: 1 kN/m in kN/(m)', val('1 kN/m in kN/(m)'), 1);
 // ---------- 14) Bewehrung aus Durchmesser und Abstand oder Anzahl ----------
 const as12 = (Math.PI * 144) / 4; // 113.097 mm²
 chk('d12 s15 = π·12²/4 · 1000/150 mm²/m', val('d12 s15 in mm2/m'), as12 * 1000 / 150);
-eq('d12 s15 ohne Ziel: 7.54 cm²/m', convert('d12 s15').main.display, '7.54 cm²/m');
+eq('d12 s15 ohne Ziel: 754 mm²/m', convert('d12 s15').main.display, '754 mm²/m');
 chk('d12 s150 = d12 s15', val('d12 s150 in mm2/m'), as12 * 1000 / 150);
 chk('Ø12 s=150 = d12 s15', val('Ø12 s=150 in mm2/m'), as12 * 1000 / 150);
 chk('d12 e150 mm = d12 s15', val('d12 e150 mm in mm2/m'), as12 * 1000 / 150);
@@ -256,7 +274,7 @@ chk('D12 @150 = d12 s15', val('D12 @150 in mm2/m'), as12 * 1000 / 150);
 chk('d10 s20 = 392.7 mm²/m', val('d10 s20 in mm2/m'), (Math.PI * 100) / 4 * 1000 / 200);
 chk('Summe d12 s15 + d10 s20', val('d12 s15 + d10 s20 in mm2/m'), as12 * 1000 / 150 + (Math.PI * 100) / 4 * 5);
 chk('4 d16 = 804.2 mm²', val('4 d16 in mm2'), 4 * (Math.PI * 256) / 4);
-eq('4 d16 ohne Ziel: 8.042 cm²', convert('4 d16').main.display, '8.042 cm²');
+eq('4 d16 ohne Ziel: 804.2 mm²', convert('4 d16').main.display, '804.2 mm²');
 chk('4xd16 = 4 d16', val('4xd16 in mm2'), 4 * (Math.PI * 256) / 4);
 chk('d20 allein = ein Stab', val('d20 in mm2'), (Math.PI * 400) / 4);
 yes('s15 ohne Einheit: Hinweis «150 mm»', convert('d12 s15').hints.some(h => h.includes('150 mm')), JSON.stringify(convert('d12 s15').hints));
