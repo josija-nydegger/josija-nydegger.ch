@@ -259,7 +259,7 @@
 
   <h2>Ergebnisse</h2>
   <table class="results" id="results"></table>
-  <p class="note">y horizontal, z vertikal nach oben, beide durch den Schwerpunkt S. I<sub>y</sub> gehört zur Biegung um die y-Achse. Widerstandsmomente für die Randfasern oben/unten bzw. links/rechts, bezogen auf die y- und z-Achse.</p>
+  <p class="note">y horizontal, z vertikal nach oben, beide durch den Schwerpunkt S. I<sub>y</sub> gehört zur Biegung um die y-Achse. Elastische Widerstandsmomente W<sub>el</sub> für die Randfasern oben/unten bzw. links/rechts, bezogen auf die y- und z-Achse.</p>
 
   <details class="steps" id="steps-wrap">
     <summary>Rechenweg</summary>
@@ -814,14 +814,14 @@
       list.push(["Winkel α von y zu Achse 1", fix(res.alpha * 180 / Math.PI, 2), "°"]);
     }
     list.push(
-      ["W<sub>y,oben</sub> = I<sub>y</sub> / " + fix(zo), sig(res.Iy / zo / 1e3), "· 10³ mm³", sig(res.Iy / zo / 1e3), "cm³"],
-      ["W<sub>y,unten</sub> = I<sub>y</sub> / " + fix(zu), sig(res.Iy / zu / 1e3), "· 10³ mm³", sig(res.Iy / zu / 1e3), "cm³"],
-      ["W<sub>z,links</sub> = I<sub>z</sub> / " + fix(yl), sig(res.Iz / yl / 1e3), "· 10³ mm³", sig(res.Iz / yl / 1e3), "cm³"],
-      ["W<sub>z,rechts</sub> = I<sub>z</sub> / " + fix(yr), sig(res.Iz / yr / 1e3), "· 10³ mm³", sig(res.Iz / yr / 1e3), "cm³"],
+      ["W<sub>el,y,oben</sub> = I<sub>y</sub> / " + fix(zo), sig(res.Iy / zo / 1e3), "· 10³ mm³", sig(res.Iy / zo / 1e3), "cm³"],
+      ["W<sub>el,y,unten</sub> = I<sub>y</sub> / " + fix(zu), sig(res.Iy / zu / 1e3), "· 10³ mm³", sig(res.Iy / zu / 1e3), "cm³"],
+      ["W<sub>el,z,links</sub> = I<sub>z</sub> / " + fix(yl), sig(res.Iz / yl / 1e3), "· 10³ mm³", sig(res.Iz / yl / 1e3), "cm³"],
+      ["W<sub>el,z,rechts</sub> = I<sub>z</sub> / " + fix(yr), sig(res.Iz / yr / 1e3), "· 10³ mm³", sig(res.Iz / yr / 1e3), "cm³"],
       ["W<sub>pl,y</sub> (plastisch)", sig(res.ply.W / 1e3), "· 10³ mm³", sig(res.ply.W / 1e3), "cm³"],
       ["W<sub>pl,z</sub> (plastisch)", sig(res.plz.W / 1e3), "· 10³ mm³", sig(res.plz.W / 1e3), "cm³"],
-      ["Formfaktor W<sub>pl,y</sub> / W<sub>y,min</sub>", fix(res.ply.W / (res.Iy / Math.max(zo, zu)), 3), "–"],
-      ["Formfaktor W<sub>pl,z</sub> / W<sub>z,min</sub>", fix(res.plz.W / (res.Iz / Math.max(yl, yr)), 3), "–"],
+      ["Formfaktor W<sub>pl,y</sub> / W<sub>el,y,min</sub>", fix(res.ply.W / (res.Iy / Math.max(zo, zu)), 3), "–"],
+      ["Formfaktor W<sub>pl,z</sub> / W<sub>el,z,min</sub>", fix(res.plz.W / (res.Iz / Math.max(yl, yr)), 3), "–"],
       ["Trägheitsradius i<sub>y</sub>", fix(Math.sqrt(res.Iy / res.A)), "mm"],
       ["Trägheitsradius i<sub>z</sub>", fix(Math.sqrt(res.Iz / res.A)), "mm"]
     );
