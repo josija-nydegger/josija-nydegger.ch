@@ -8,3 +8,6 @@ _normen/
 
 # Cloudflare: lokaler Zustand von wrangler dev
 .wrangler/
+
+# Claude Code: lokale Einstellungen (launch.json)
+.claude/
