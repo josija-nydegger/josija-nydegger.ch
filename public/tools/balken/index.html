@@ -304,12 +304,12 @@ footer a:hover{color:var(--text)}
   <h2 class="big">Annahmen und Grenzen</h2>
   <p class="small"><strong>Nur ein Lastfall:</strong> Gerechnet wird genau die eingegebene Lastanordnung. Bei Durchlaufträgern entstehen die massgebenden Feldmomente, Stützmomente und Querkräfte aus veränderlichen Lasten (z. B. Nutzlast) oft erst bei feldweise ungünstiger Laststellung, etwa mit Last nur in jedem zweiten Feld. Solche Laststellungen einzeln eingeben und die ungünstigsten Werte verwenden, sonst werden besonders die Feldmomente unterschätzt.</p>
   <p class="small">Linear-elastisches Verhalten nach Theorie 1. Ordnung. Die Biegesteifigkeit EI ist über die ganze Trägerlänge konstant, Schubverformungen sind vernachlässigt. Alle Auflager sind gelenkig und starr, also ohne Setzungen und ohne Einspannung. Linienlasten wirken senkrecht nach unten, als Gleichlast oder (zuschaltbar) als Dreiecks- bzw. Trapezlast mit linearem Verlauf innerhalb eines Abschnitts; das Eigengewicht ist nicht automatisch enthalten.</p>
-  <p class="small"><strong>Geneigte Punktlasten:</strong> Die Last greift in der Trägerachse an und wird in P·cos α (senkrecht) und P·sin α (waagrecht) zerlegt. Der waagrechte Anteil erzeugt nur Normalkraft und wird vollständig vom festen Auflager A aufgenommen, die übrigen Auflager sind waagrecht verschieblich. Ein Versatz der Last zur Achse (Moment aus Exzentrizität), die Längsverformung und Effekte nach Theorie 2. Ordnung sind nicht berücksichtigt.</p>
+  <p class="small"><strong>Geneigte Punktlasten:</strong> Die Last greift in der Trägerachse an und wird in F·cos α (senkrecht) und F·sin α (waagrecht) zerlegt. Der waagrechte Anteil erzeugt nur Normalkraft und wird vollständig vom festen Auflager A aufgenommen, die übrigen Auflager sind waagrecht verschieblich. Ein Versatz der Last zur Achse (Moment aus Exzentrizität), die Längsverformung und Effekte nach Theorie 2. Ordnung sind nicht berücksichtigt.</p>
   <p class="small">Die Durchbiegung gilt für elastisches Material ohne Kriechen und bei Beton für den ungerissenen Zustand. Rissbildung (Beton) und Kriechen (Beton, Holz) können sie ein Mehrfaches grösser machen. Die E-Modul-Vorlagen stammen aus SIA 263:2013, SIA 262:2025, SIA 265:2021 und SN EN 1999-1-1; massgebend sind die jeweils aktuelle Norm und die Angaben zum Produkt.</p>
   <p class="small"><strong>Holz:</strong> Die Vorlagen sind die Mittelwerte E<sub>m,mean</sub> gemäss SIA 265, die für die Gebrauchstauglichkeit und damit für die Durchbiegung verwendet werden. Für die Tragsicherheit (Knicken, Kippen) gelten die tieferen 5 %-Fraktilwerte parallel zur Faser E<sub>0,05</sub> (C24: 7 400 N/mm², GL24h: 9 600 N/mm²).</p>
-  <p class="small">Vorzeichen: Normalkraft N positiv bei Zug, waagrechte Kräfte (P<sub>h</sub>, H<sub>A</sub>) positiv nach rechts. Querkraft V positiv, wenn die Summe der Kräfte links vom Schnitt nach oben zeigt. Biegemoment M positiv bei Zug unten. Durchbiegung w positiv nach unten.</p>
+  <p class="small">Vorzeichen: Normalkraft N positiv bei Zug, waagrechte Kräfte (F<sub>h</sub>, H<sub>A</sub>) positiv nach rechts. Querkraft V positiv, wenn die Summe der Kräfte links vom Schnitt nach oben zeigt. Biegemoment M positiv bei Zug unten. Durchbiegung w positiv nach unten.</p>
   <p class="small">Grundlagen: Gleichgewichtsbedingungen, Superposition, die Dreimomentengleichung nach Clapeyron mit den Belastungsgliedern für Gleich-, Trapez- und Einzellasten und die Differentialgleichung der Biegelinie EI·w″ = −M.</p>
-  <p class="small">Geprüft gegen Tabellenwerte: Zweifeldträger mit Gleichlast M<sub>B</sub> = −qL²/8 und max M<sub>F</sub> = 9/128·qL²; Dreifeldträger mit Gleichlast M<sub>B</sub> = M<sub>C</sub> = −0.1·qL², Endfeld 0.08·qL², Mittelfeld 0.025·qL²; Zweifeldträger mit Einzellast in Feldmitte M<sub>B</sub> = −3PL/32. Durchbiegung: Einfeldträger mit Gleichlast 5qL⁴/(384EI), Kragarm mit Einzellast am Ende PL³/(3EI), Zweifeldträger mit Gleichlast max w = qL⁴/(185EI). Querkräfte und Durchbiegungen zusätzlich gegen eine unabhängige Finite-Elemente-Rechnung. Geneigte Punktlasten: Einfeldträger mit P unter 30° (R = P·cos α/2, N = P·sin α zwischen A und Last), Last am Kragarmende unter −45°, waagrechte Lasten (nur Normalkraft) sowie ein Dreifeldträger mit mehreren geneigten Lasten gegen dieselbe Rechnung mit nur senkrechten Anteilen. Dreieckslasten: Einfeldträger R = pL/6 und pL/3, max M = pL²/(9√3), w(L/2) = 5pL⁴/(768EI) und max w an der Stelle L·√(1−√(8/15)); Kragarme mit Dreieckslast; Zweifeldträger mit Dreieck in einem Feld M<sub>B</sub> = −pL²/30; Durchlaufträger mit Trapezlasten gegen die Finite-Elemente-Rechnung.</p>
+  <p class="small">Geprüft gegen Tabellenwerte: Zweifeldträger mit Gleichlast M<sub>B</sub> = −ql²/8 und max M<sub>F</sub> = 9/128·ql²; Dreifeldträger mit Gleichlast M<sub>B</sub> = M<sub>C</sub> = −0.1·ql², Endfeld 0.08·ql², Mittelfeld 0.025·ql²; Zweifeldträger mit Einzellast in Feldmitte M<sub>B</sub> = −3Fl/32. Durchbiegung: Einfeldträger mit Gleichlast 5ql⁴/(384EI), Kragarm mit Einzellast am Ende Fl³/(3EI), Zweifeldträger mit Gleichlast max w = ql⁴/(185EI). Querkräfte und Durchbiegungen zusätzlich gegen eine unabhängige Finite-Elemente-Rechnung. Geneigte Punktlasten: Einfeldträger mit F unter 30° (R = F·cos α/2, N = F·sin α zwischen A und Last), Last am Kragarmende unter −45°, waagrechte Lasten (nur Normalkraft) sowie ein Dreifeldträger mit mehreren geneigten Lasten gegen dieselbe Rechnung mit nur senkrechten Anteilen. Dreieckslasten: Einfeldträger R = pl/6 und pl/3, max M = pl²/(9√3), w(l/2) = 5pl⁴/(768EI) und max w an der Stelle l·√(1−√(8/15)); Kragarme mit Dreieckslast; Zweifeldträger mit Dreieck in einem Feld M<sub>B</sub> = −pl²/30; Durchlaufträger mit Trapezlasten gegen die Finite-Elemente-Rechnung.</p>
 
   <footer>
     <p><strong>Hinweis:</strong> Hilfsmittel für Studium und Vordimensionierung. Es ersetzt keine Prüfung durch eine fachkundige Person.</p>
@@ -756,11 +756,11 @@ function solve(m){
         const o=opts.map(q=>'<option value="'+q[0]+'"'+(q[0]===p.mode?' selected':'')+'>'+q[1]+'</option>').join('');
         const angF=st.ang?'<div><label class="cap" for="'+id('pa-'+p.id)+'">Winkel α</label><div class="inp"><input type="number" id="'+id('pa-'+p.id)+'" min="-90" max="90" step="5" value="'+fN(p.al)+'"><span>°</span></div></div>':'';
         return '<div class="prow'+(st.ang?' ang':'')+'" data-id="'+p.id+'">'+
-          '<div class="fsel"><label class="cap" for="'+id('ps-'+p.id)+'"><b>P'+(i+1)+'</b>Stelle</label><select id="'+id('ps-'+p.id)+'">'+o+'</select></div>'+
+          '<div class="fsel"><label class="cap" for="'+id('ps-'+p.id)+'"><b>F'+(i+1)+'</b>Stelle</label><select id="'+id('ps-'+p.id)+'">'+o+'</select></div>'+
           '<div><label class="cap" for="'+id('px-'+p.id)+'">x</label><div class="inp"><input type="number" id="'+id('px-'+p.id)+'" min="0" step="0.1" value="'+fN(p.x)+'" inputmode="decimal"><span>m</span></div></div>'+
           '<div><label class="cap" for="'+id('pp-'+p.id)+'">Last</label><div class="inp"><input type="number" id="'+id('pp-'+p.id)+'" min="0" step="1" value="'+fN(p.P)+'" inputmode="decimal"><span>kN</span></div></div>'+
           angF+
-          '<button type="button" class="del" id="'+id('pd-'+p.id)+'" aria-label="Punktlast P'+(i+1)+' entfernen" title="Entfernen">×</button>'+
+          '<button type="button" class="del" id="'+id('pd-'+p.id)+'" aria-label="Punktlast F'+(i+1)+' entfernen" title="Entfernen">×</button>'+
           (st.ang?'<div class="comp" id="'+id('pc-'+p.id)+'"></div>':'')+
         '</div>';
       }).join('');
@@ -1050,7 +1050,7 @@ function solve(m){
         const Pv=cl(p.P*Math.cos(a)), H=cl(p.P*Math.sin(a));
         if(comp) comp.textContent='↓ '+Pv.toFixed(2)+' kN · '+(H<0?'← ':'→ ')+Math.abs(H).toFixed(2)+' kN';
         if(out){ oor++; return; }
-        points.push({x:p.x,P:Pv,H,F:p.P,al:p.al,nm:'P'+(i+1)});
+        points.push({x:p.x,P:Pv,H,F:p.P,al:p.al,nm:'F'+(i+1)});
       });
       const EI=stiffness();
       const R=solve({a:st.a,b:st.b,qa:st.qa,qb:st.qb,qa2:st.qa2,qb2:st.qb2,spans:st.spans,points,EI});
@@ -1087,11 +1087,11 @@ function solve(m){
       $('tSup').innerHTML=R.s.map((x,j)=>row([letter(j),x.toFixed(2)].concat(VIEW.M?[fS(R.Ms[j])]:[],[f2(R.R[j])],R.hasH?[j===0?fS(R.HA):'–']:[],VIEW.Q?[fS(R.QL[j]),fS(R.QR[j])]:[]))).join('')+
         row(['Summe Lasten',''].concat(VIEW.M?['']:[],[R.F.toFixed(2)],R.hasH?['']:[],VIEW.Q?['','']:[]));
       const showW=VIEW.w&&D;
-      $('hSpan').innerHTML=head(['Feld','L [m]'].concat(VIEW.M?['max M [kNm]','bei x [m]']:[],showW?['max w [mm]','bei x [m]','L/w']:[]));
+      $('hSpan').innerHTML=head(['Feld','l [m]'].concat(VIEW.M?['max M [kNm]','bei x [m]']:[],showW?['max w [mm]','bei x [m]','l/w']:[]));
       let ts=R.spanMax.map((b,i)=>{
         const L=st.spans[i].L, c=[cfg.multi?'Feld '+(i+1):'Feld',L.toFixed(2)];
         if(VIEW.M) c.push(b.v>1e-9?fS(b.v):'–',b.v>1e-9?b.x.toFixed(2):'–');
-        if(showW){ const w=D.span[i]; c.push(w.v>=WMIN?fS(mm(w.v)):'–',w.v>=WMIN?w.x.toFixed(2):'–',w.v>=WMIN?'L/'+fT(L/w.v):'–'); }
+        if(showW){ const w=D.span[i]; c.push(w.v>=WMIN?fS(mm(w.v)):'–',w.v>=WMIN?w.x.toFixed(2):'–',w.v>=WMIN?'l/'+fT(L/w.v):'–'); }
         return row(c);
       }).join('');
       if(showW){
@@ -1123,8 +1123,8 @@ function solve(m){
       // Zerlegung geneigter Punktlasten
       const incl=R.pts.filter(p=>p.al);
       if(incl.length){
-        h+='<h3>'+(step++)+'. Zerlegung der geneigten Punktlasten</h3><p>Eine Last P unter dem Winkel α zur Senkrechten wird in einen senkrechten Anteil P<sub>v</sub> = P·cos α (nach unten) und einen waagrechten Anteil P<sub>h</sub> = P·sin α (nach rechts positiv) zerlegt. P<sub>v</sub> erzeugt Querkraft, Moment und Durchbiegung wie eine senkrechte Last, P<sub>h</sub> nur Normalkraft. Alle folgenden Schritte rechnen mit P<sub>v</sub>.</p>';
-        h+='<div class="formula">'+incl.map(p=>p.nm+' (x = '+p.x.toFixed(2)+' m): P = '+n2(p.F)+' kN, α = '+fN(p.al)+'° → P<sub>v</sub> = '+n2(p.F)+'·cos('+fN(p.al)+'°) = '+n2(p.P)+' kN, P<sub>h</sub> = '+n2(p.F)+'·sin('+fN(p.al)+'°) = '+n2(p.H)+' kN').join('<br>')+'</div>';
+        h+='<h3>'+(step++)+'. Zerlegung der geneigten Punktlasten</h3><p>Eine Last F unter dem Winkel α zur Senkrechten wird in einen senkrechten Anteil F<sub>v</sub> = F·cos α (nach unten) und einen waagrechten Anteil F<sub>h</sub> = F·sin α (nach rechts positiv) zerlegt. F<sub>v</sub> erzeugt Querkraft, Moment und Durchbiegung wie eine senkrechte Last, F<sub>h</sub> nur Normalkraft. Alle folgenden Schritte rechnen mit F<sub>v</sub>.</p>';
+        h+='<div class="formula">'+incl.map(p=>p.nm+' (x = '+p.x.toFixed(2)+' m): F = '+n2(p.F)+' kN, α = '+fN(p.al)+'° → F<sub>v</sub> = '+n2(p.F)+'·cos('+fN(p.al)+'°) = '+n2(p.P)+' kN, F<sub>h</sub> = '+n2(p.F)+'·sin('+fN(p.al)+'°) = '+n2(p.H)+' kN').join('<br>')+'</div>';
       }
       // Kragarme
       h+='<h3>'+(step++)+'. Momente an den Kragarmen</h3><p>Ein Kragarm ist statisch bestimmt: Das Moment am Auflager ist die Summe aller Lasten auf dem Kragarm mal ihrem Hebelarm e zum Auflager. Gleichlast q über die Länge a: q·a²/2.'+(st.tri?' Trapezlast mit q<sub>l</sub> am linken und q<sub>r</sub> am rechten Ende: a²·(2q<sub>l</sub> + q<sub>r</sub>)/6 (Kragarm links) bzw. b²·(q<sub>l</sub> + 2q<sub>r</sub>)/6 (Kragarm rechts).':'')+'</p>';
@@ -1132,7 +1132,7 @@ function solve(m){
         if(!(len>0)) return 'Kein Kragarm '+side+': '+Mj(j)+' = 0';
         if(!list.length) return 'Kragarm '+side+' ohne Last: '+Mj(j)+' = 0';
         const L=j?'b':'a', uni=c=>c.q2==null||c.q2===c.q;
-        const sym=list.map(c=>c.q==null?'P·e':uni(c)?'q·'+L+'²/2':L+'²·('+(j?'q<sub>l</sub> + 2q<sub>r</sub>':'2q<sub>l</sub> + q<sub>r</sub>')+')/6').join(' + ');
+        const sym=list.map(c=>c.q==null?'F·e':uni(c)?'q·'+L+'²/2':L+'²·('+(j?'q<sub>l</sub> + 2q<sub>r</sub>':'2q<sub>l</sub> + q<sub>r</sub>')+')/6').join(' + ');
         const num=list.map(c=>c.q==null?n2(c.P)+'·'+n2(c.e):uni(c)?n2(c.q)+'·'+n2(c.e)+'²/2':n2(c.e)+'²·('+(j?n2(c.q)+' + 2·'+n2(c.q2):'2·'+n2(c.q)+' + '+n2(c.q2))+')/6').join(' + ');
         return Mj(j)+' = −('+sym+') = −('+num+') = '+n2(R.Ms[j])+' kNm';
       }
@@ -1142,13 +1142,13 @@ function solve(m){
       if(n===1){
         h+='<p>Einfeldträger: statisch bestimmt. Die Stützmomente sind die Kragarmmomente aus Schritt 1, eine Gleichung ist nicht nötig.</p>';
       } else {
-        h+='<p>Jedes Feld wird als gelenkig gelagerter Einfeldträger betrachtet. Die Belastungsglieder T<sub>l</sub> (linkes Feldende) und T<sub>r</sub> (rechtes Feldende) fassen die Last im Feld zusammen. Gleichlast: T<sub>l</sub> = T<sub>r</sub> = q·L³/4.'+(st.tri?' Trapezlast mit q<sub>l</sub> links und q<sub>r</sub> rechts: T<sub>l</sub> = L³·(8q<sub>l</sub> + 7q<sub>r</sub>)/60, T<sub>r</sub> = L³·(7q<sub>l</sub> + 8q<sub>r</sub>)/60.':'')+' Einzellast P im Abstand u vom linken und v vom rechten Auflager: T<sub>l</sub> = P·u·v·(L+v)/L, T<sub>r</sub> = P·u·v·(L+u)/L.</p>';
+        h+='<p>Jedes Feld wird als gelenkig gelagerter Einfeldträger betrachtet. Die Belastungsglieder T<sub>l</sub> (linkes Feldende) und T<sub>r</sub> (rechtes Feldende) fassen die Last im Feld zusammen. Gleichlast: T<sub>l</sub> = T<sub>r</sub> = q·l³/4.'+(st.tri?' Trapezlast mit q<sub>l</sub> links und q<sub>r</sub> rechts: T<sub>l</sub> = l³·(8q<sub>l</sub> + 7q<sub>r</sub>)/60, T<sub>r</sub> = l³·(7q<sub>l</sub> + 8q<sub>r</sub>)/60.':'')+' Einzellast F im Abstand u vom linken und v vom rechten Auflager: T<sub>l</sub> = F·u·v·(l+v)/l, T<sub>r</sub> = F·u·v·(l+u)/l.</p>';
         let t='<div class="tbl"><table><thead><tr><th scope="col">Feld</th><th scope="col">Last</th><th scope="col">T<sub>l</sub> [kNm²]</th><th scope="col">T<sub>r</sub> [kNm²]</th></tr></thead><tbody>';
         for(let i=1;i<=n;i++){
           const L=R.spans[i-1].L;
           if(!R.contrib[i].length) t+='<tr><td>Feld '+i+'</td><td>keine Last</td><td>0.00</td><td>0.00</td></tr>';
           R.contrib[i].forEach((c,k)=>{
-            const desc=c.q!=null?(c.q2!=null&&c.q2!==c.q?'q = '+n2(c.q)+' … '+n2(c.q2):'q = '+n2(c.q))+' kN/m, L = '+n2(L)+' m':'P = '+n2(c.P)+' kN, u = '+n2(c.u)+', v = '+n2(c.v)+' m';
+            const desc=c.q!=null?(c.q2!=null&&c.q2!==c.q?'q = '+n2(c.q)+' … '+n2(c.q2):'q = '+n2(c.q))+' kN/m, l = '+n2(L)+' m':'F = '+n2(c.P)+' kN, u = '+n2(c.u)+', v = '+n2(c.v)+' m';
             t+='<tr><td>'+(k===0?'Feld '+i:'')+'</td><td>'+desc+'</td><td>'+n2(c.TL)+'</td><td>'+n2(c.TR)+'</td></tr>';
           });
           if(R.contrib[i].length>1) t+='<tr class="sum"><td></td><td>Summe Feld '+i+'</td><td>'+n2(R.TL[i])+'</td><td>'+n2(R.TR[i])+'</td></tr>';
@@ -1156,7 +1156,7 @@ function solve(m){
         t+='</tbody></table></div>';
         h+=t;
         h+='<p>Dreimomentengleichung für jedes innere Auflager j zwischen Feld j und Feld j+1 (EI konstant):</p>';
-        let f='L<sub>j</sub>·M<sub>j−1</sub> + 2·(L<sub>j</sub> + L<sub>j+1</sub>)·M<sub>j</sub> + L<sub>j+1</sub>·M<sub>j+1</sub> = −(T<sub>r,j</sub> + T<sub>l,j+1</sub>)<br>';
+        let f='l<sub>j</sub>·M<sub>j−1</sub> + 2·(l<sub>j</sub> + l<sub>j+1</sub>)·M<sub>j</sub> + l<sub>j+1</sub>·M<sub>j+1</sub> = −(T<sub>r,j</sub> + T<sub>l,j+1</sub>)<br>';
         f+='Bekannt aus Schritt 1: '+Mj(0)+' = '+n2(R.Ms[0])+' kNm, '+Mj(n)+' = '+n2(R.Ms[n])+' kNm<br>';
         for(let j=1;j<n;j++){
           const L1=R.spans[j-1].L, L2=R.spans[j].L;
@@ -1166,7 +1166,7 @@ function solve(m){
         h+='<div class="formula">'+f+'</div>';
       }
       // 3. Auflagerkräfte
-      h+='<h3>'+(step++)+'. Auflagerkräfte'+(R.hasH?' (senkrecht)':'')+'</h3><p>R⁰: Auflagerkraft, wenn jedes Feld ein gelenkig gelagerter Einfeldträger wäre; Kragarmlasten gehen ganz auf das Endauflager. ΔR: Anteil der Stützmomente, ΔR<sub>j</sub> = (M<sub>j+1</sub> − M<sub>j</sub>)/L<sub>j+1</sub> − (M<sub>j</sub> − M<sub>j−1</sub>)/L<sub>j</sub>.</p>';
+      h+='<h3>'+(step++)+'. Auflagerkräfte'+(R.hasH?' (senkrecht)':'')+'</h3><p>R⁰: Auflagerkraft, wenn jedes Feld ein gelenkig gelagerter Einfeldträger wäre; Kragarmlasten gehen ganz auf das Endauflager. ΔR: Anteil der Stützmomente, ΔR<sub>j</sub> = (M<sub>j+1</sub> − M<sub>j</sub>)/l<sub>j+1</sub> − (M<sub>j</sub> − M<sub>j−1</sub>)/l<sub>j</sub>.</p>';
       let t2='<div class="tbl"><table><thead><tr><th scope="col">Auflager</th><th scope="col">R⁰ [kN]</th><th scope="col">ΔR [kN]</th><th scope="col">R [kN]</th></tr></thead><tbody>';
       let s0=0,s1=0,s2=0;
       for(let j=0;j<=n;j++){
@@ -1177,7 +1177,7 @@ function solve(m){
       t2+='<tr class="sum"><td>Summe</td><td>'+n2(s0)+'</td><td>'+n2(s1)+'</td><td>'+n2(s2)+'</td></tr></tbody></table></div>';
       h+=t2+'<div class="formula">Kontrolle: Σ R = '+n2(s2)+' kN = Σ Lasten = '+n2(R.F)+' kN</div>';
       if(R.hasH){
-        h+='<h3>'+(step++)+'. Normalkraft</h3><p>Auflager A ist fest, die übrigen Auflager sind verschieblich. A nimmt darum die ganze waagrechte Last auf: H<sub>A</sub> = −Σ P<sub>h</sub> (nach rechts positiv). N(x) ist die Summe der waagrechten Kräfte links vom Schnitt mit umgekehrtem Vorzeichen, Zug positiv: N(x) = −(H<sub>A</sub> + Σ P<sub>h</sub> links von x). N ist abschnittsweise konstant und springt an A und an jeder geneigten Last.</p>';
+        h+='<h3>'+(step++)+'. Normalkraft</h3><p>Auflager A ist fest, die übrigen Auflager sind verschieblich. A nimmt darum die ganze waagrechte Last auf: H<sub>A</sub> = −Σ F<sub>h</sub> (nach rechts positiv). N(x) ist die Summe der waagrechten Kräfte links vom Schnitt mit umgekehrtem Vorzeichen, Zug positiv: N(x) = −(H<sub>A</sub> + Σ F<sub>h</sub> links von x). N ist abschnittsweise konstant und springt an A und an jeder geneigten Last.</p>';
         h+='<div class="formula">H<sub>A</sub> = −('+R.hp.map(p=>n2(p.H)).join(' + ').replace(/\+ −/g,'− ')+') = '+n2(R.HA)+' kN<br>'+
           'Grösster Zug: '+(R.Nmax.v>0.00499?'+'+R.Nmax.v.toFixed(2)+' kN, '+whereN(R,R.Nmax.x,R.Nmax.side):'kein Zug')+'<br>'+
           'Grösster Druck: '+(R.Nmin.v<-0.00499?n2(R.Nmin.v)+' kN, '+whereN(R,R.Nmin.x,R.Nmin.side):'kein Druck')+'</div>';
@@ -1185,8 +1185,8 @@ function solve(m){
       // weitere Schritte je nach Auswahl oben, fortlaufend nummeriert
       const fieldName=i=>(cfg.multi?'Feld '+i:'Feld')+' ('+letter(i-1)+'–'+letter(i)+')';
       if(VIEW.Q){
-        h+='<h3>'+(step++)+'. Querkraft</h3><p>V(x) ist die Summe aller Kräfte links vom Schnitt: Auflagerkräfte nach oben positiv, Lasten nach unten negativ. An einem Auflager springt V um die Auflagerkraft R, an einer Punktlast um −P. Unter einer Gleichlast q ändert sich V linear mit der Steigung −q, unter einer Dreiecks- oder Trapezlast quadratisch.</p>';
-        let tq='<div class="tbl"><table><thead><tr><th scope="col">Auflager</th><th scope="col">V links [kN]</th><th scope="col">+ R [kN]</th><th scope="col">− P am Auflager [kN]</th><th scope="col">= V rechts [kN]</th></tr></thead><tbody>';
+        h+='<h3>'+(step++)+'. Querkraft</h3><p>V(x) ist die Summe aller Kräfte links vom Schnitt: Auflagerkräfte nach oben positiv, Lasten nach unten negativ. An einem Auflager springt V um die Auflagerkraft R, an einer Punktlast um −F. Unter einer Gleichlast q ändert sich V linear mit der Steigung −q, unter einer Dreiecks- oder Trapezlast quadratisch.</p>';
+        let tq='<div class="tbl"><table><thead><tr><th scope="col">Auflager</th><th scope="col">V links [kN]</th><th scope="col">+ R [kN]</th><th scope="col">− F am Auflager [kN]</th><th scope="col">= V rechts [kN]</th></tr></thead><tbody>';
         R.s.forEach((x,j)=>{
           const P=R.pts.filter(p=>Math.abs(p.x-x)<1e-9).reduce((a,p)=>a+p.P,0);
           tq+='<tr><td>'+letter(j)+'</td><td>'+n2(R.QL[j])+'</td><td>'+n2(R.R[j])+'</td><td>'+(P>0?n2(P):'0.00')+'</td><td>'+n2(R.QR[j])+'</td></tr>';
@@ -1196,7 +1196,7 @@ function solve(m){
           'Kleinste Querkraft: '+(R.Qmin.v<-0.00499?n2(R.Qmin.v)+' kN, '+whereQ(R,R.Qmin.x,R.Qmin.side):'0.00 kN')+'</div>';
       }
       if(VIEW.M){
-        h+='<h3>'+(step++)+'. Feldmomente</h3><p>Im Feld zwischen den Auflagern j−1 und j gilt M(x) = M⁰(x) + M<sub>j−1</sub>·(1 − ξ) + M<sub>j</sub>·ξ mit ξ = x′/L. M⁰(x) ist das Moment des gelenkig gelagerten Einfeldträgers. Das grösste Feldmoment liegt dort, wo die Querkraft V(x) das Vorzeichen wechselt.</p>';
+        h+='<h3>'+(step++)+'. Feldmomente</h3><p>Im Feld zwischen den Auflagern j−1 und j gilt M(x) = M⁰(x) + M<sub>j−1</sub>·(1 − ξ) + M<sub>j</sub>·ξ mit ξ = x′/l. M⁰(x) ist das Moment des gelenkig gelagerten Einfeldträgers. Das grösste Feldmoment liegt dort, wo die Querkraft V(x) das Vorzeichen wechselt.</p>';
         let f4='';
         for(let i=1;i<=n;i++){
           const b=R.spanMax[i-1];
@@ -1219,7 +1219,7 @@ function solve(m){
           'EI = E·I = '+fT(st.E)+' N/mm² · '+(I/1e6).toLocaleString('de-CH',{maximumSignificantDigits:4})+' · 10⁶ mm⁴ = '+fT(D.EI)+' kNm²<br>';
         for(let i=1;i<=n;i++){
           const b=D.span[i-1], L=st.spans[i-1].L;
-          f6+=fieldName(i)+': '+(b.v>=WMIN?'max w = '+mm(b.v).toFixed(2)+' mm bei x = '+b.x.toFixed(2)+' m, L/w = '+fT(L/b.v):'keine Durchbiegung nach unten')+'<br>';
+          f6+=fieldName(i)+': '+(b.v>=WMIN?'max w = '+mm(b.v).toFixed(2)+' mm bei x = '+b.x.toFixed(2)+' m, l/w = '+fT(L/b.v):'keine Durchbiegung nach unten')+'<br>';
         }
         if(D.tipL!==null) f6+='Kragarm links, Ende (x = 0): w = '+n2(mm(D.tipL))+' mm<br>';
         if(D.tipR!==null) f6+='Kragarm rechts, Ende (x = '+R.tot.toFixed(2)+' m): w = '+n2(mm(D.tipR))+' mm<br>';

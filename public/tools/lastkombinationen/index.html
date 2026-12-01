@@ -269,14 +269,14 @@
     <div class="group">Weitere Angaben</div>
     <div class="grid">
       <label><span class="lbl">Lasteinzugsbreite <span class="sym">b<sub>e</sub></span></span><span class="inp"><input id="be" type="number" step="any" inputmode="decimal" min="0" placeholder="–"><span>m</span></span></label>
-      <label><span class="lbl">Spannweite <span class="sym">L</span> (Balken-Tool)</span><span class="inp"><input id="L" type="number" step="any" inputmode="decimal" min="0"><span>m</span></span></label>
+      <label><span class="lbl">Spannweite <span class="sym">l</span> (Balken-Tool)</span><span class="inp"><input id="L" type="number" step="any" inputmode="decimal" min="0"><span>m</span></span></label>
       <label><span class="lbl">Nachweis</span><select id="show">
         <option value="both">beide</option>
         <option value="uls">Tragsicherheit</option>
         <option value="sls">Gebrauchstauglichkeit</option>
       </select></label>
     </div>
-    <p class="note">Begehbare Dächer zählen zu den Kategorien A bis G (SIA 261, Tabelle 8, Fussnote 5). Mit b<sub>e</sub> werden Flächenlasten in kN/m² zu Linienlasten in kN/m (q = b<sub>e</sub>·q<sub>Fläche</sub>). L braucht es nur für die Übergabe ans Balken-Tool.</p>
+    <p class="note">Begehbare Dächer zählen zu den Kategorien A bis G (SIA 261, Tabelle 8, Fussnote 5). Mit b<sub>e</sub> werden Flächenlasten in kN/m² zu Linienlasten in kN/m (q = b<sub>e</sub>·q<sub>Fläche</sub>). Die Spannweite l braucht es nur für die Übergabe ans Balken-Tool.</p>
   </section>
   <div class="error" id="error" hidden></div>
 
@@ -624,9 +624,11 @@ function compute(p) {
     return c.terms.map((t, k) => {
       let s;
       const nm = "<span class='c'>" + esc(t.name) + "</span>";
-      const id = (t.kind === "G" ? "G" : "Q") + "<sub>k</sub>";
-      const g = t.gamma === 1 ? "" : (t.kind === "G" ? (t.sign < 0 ? "γ<sub>G,inf</sub>·" : "γ<sub>G,sup</sub>·") : "γ<sub>Q</sub>·");
-      s = g + (t.psi !== null ? PSI_NAMES[t.psiIdx] + "·" : "") + id + "(" + nm + ")";
+      // Leiteinwirkung mit Index 1, Begleiteinwirkungen mit Index i (SIA 260, Gl. 16, 20 bis 22)
+      const ix = t.kind === "G" ? "" : (t.i === c.lead ? "1" : "i");
+      const id = (t.kind === "G" ? "G<sub>k</sub>" : "Q<sub>k" + ix + "</sub>");
+      const g = t.gamma === 1 ? "" : (t.kind === "G" ? (t.sign < 0 ? "γ<sub>G,inf</sub>·" : "γ<sub>G,sup</sub>·") : "γ<sub>Q" + ix + "</sub>·");
+      s = g + (t.psi !== null ? PSI_NAMES[t.psiIdx].replace("</sub>", ix + "</sub>") + "·" : "") + id + "(" + nm + ")";
       return (t.sign < 0 ? (k === 0 ? "−" : " − ") : (k === 0 ? "" : " + ")) + s;
     }).join("");
   }
@@ -644,7 +646,7 @@ function compute(p) {
     let msg = "";
     if (r.unit !== "kN/m") msg = "Übergabe ans Balken-Tool nur für Linienlasten in kN/m (bei kN/m² eine Lasteinzugsbreite b<sub>e</sub> angeben).";
     else if (!(r.qd > 0)) msg = "Übergabe nur für eine Bemessungslast q<sub>d</sub> grösser als 0.";
-    else if (!okL) msg = "Für die Übergabe eine Spannweite L grösser als 0 angeben.";
+    else if (!okL) msg = "Für die Übergabe eine Spannweite l grösser als 0 angeben.";
     if (msg) {
       a.setAttribute("aria-disabled", "true"); a.href = "/tools/balken/"; a.tabIndex = -1;
       n.innerHTML = msg; return;
@@ -654,7 +656,7 @@ function compute(p) {
     const s = { t: "einfeld", e: { a: 0, qa: 0, b: 0, qb: 0, spans: [{ L: state.L, q }], loads: [] } };
     a.href = "/tools/balken/#" + encodeURIComponent(JSON.stringify(s));
     a.removeAttribute("aria-disabled"); a.tabIndex = 0;
-    n.innerHTML = "Öffnet einen Einfeldträger mit L = " + fN(state.L) + " m und q = " + f2(q) + " kN/m auf der ganzen Länge (ohne Kragarme, ohne Punktlasten). E und I dort ergänzen.";
+    n.innerHTML = "Öffnet einen Einfeldträger mit l = " + fN(state.L) + " m und q = " + f2(q) + " kN/m auf der ganzen Länge (ohne Kragarme, ohne Punktlasten). E und I dort ergänzen.";
   }
 
   function render(r) {
@@ -677,7 +679,7 @@ function compute(p) {
 
     const rows = [];
     if (showU) rows.push(["q<sub>d</sub> (Tragsicherheit, Gl. 16)", r.qd]);
-    if (showS) rows.push(["q<sub>k</sub> (seltene Lastfälle, Gl. 20)", r.qk], ["q<sub>häufig</sub> (Gl. 21)", r.qf], ["q<sub>quasi-ständig</sub> (Gl. 22)", r.qqs]);
+    if (showS) rows.push(["q<sub>selten</sub> (Gl. 20)", r.qk], ["q<sub>häufig</sub> (Gl. 21)", r.qf], ["q<sub>quasi-ständig</sub> (Gl. 22)", r.qqs]);
     $("results").innerHTML = rows.map(x => "<tr><td>" + x[0] + "</td><td class='num'>" + f2(x[1]) + "</td><td class='unit'>" + u + "</td></tr>").join("");
 
     $("uls-wrap").hidden = !showU;
@@ -733,7 +735,7 @@ function compute(p) {
     }
 
     H("4 Tragsicherheit, Grundkombination (4.4.3.4, Gl. 16)");
-    c("E<sub>d</sub> = E&#123;γ<sub>G</sub>·G<sub>k</sub>, γ<sub>Q1</sub>·Q<sub>k1</sub>, ψ<sub>0i</sub>·Q<sub>ki</sub>&#125;: jede veränderliche Einwirkung der Reihe nach als Leiteinwirkung, Begleiteinwirkungen mit ψ<sub>0</sub>·Q<sub>k</sub> ohne γ<sub>Q</sub>");
+    c("E<sub>d</sub> = E&#123;γ<sub>G</sub>·G<sub>k</sub>, γ<sub>Q1</sub>·Q<sub>k1</sub>, ψ<sub>0i</sub>·Q<sub>ki</sub>&#125;: jede veränderliche Einwirkung der Reihe nach als Leiteinwirkung, Begleiteinwirkungen mit ψ<sub>0i</sub>·Q<sub>ki</sub> ohne γ<sub>Q</sub>");
     r.uls.combos.forEach(cb => {
       l((cb.lead === null ? "nur ständig" : "Leiteinwirkung " + esc(cb.leadName)) + ": " + symbolic(cb));
       l("&nbsp;&nbsp;= " + formula(cb) + " = " + f2(cb.value) + " " + u + (cb.gov ? " ← massgebend" : ""));
