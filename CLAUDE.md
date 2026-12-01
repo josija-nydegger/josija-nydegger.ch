@@ -8,7 +8,7 @@ Read the reference docs when a task touches their topic:
 | File | Contents |
 |---|---|
 | `_docs/hosting.md` | Domain, DNS, email records, Cloudflare configuration, deployment, history and lessons learned |
-| `_docs/tools.md` | Building a tool step by step, approved norm values, the unit converter app (`/tools/einheiten/`) |
+| `_docs/tools.md` | How a tool is built (shared layout, CSS, app/PWA), new tool step by step, approved norm values, the unit converter |
 | `_tests/README.md` | What each test checks |
 | `_notizen/` | Working notes in German: tool ideas and status (`tool-ideen.md`), log of the Jekyll → Astro migration |
 
@@ -23,7 +23,7 @@ Read the reference docs when a task touches their topic:
 - **Email never in plain text** in HTML, code or the repo (the repo is public). It exists only Base64-encoded as `emailB64` in `src/data/site.ts`; an inline script in `src/layouts/Base.astro` inserts it into every `<a class="email">`. Surrounding text sits in `<span class="email-wrap" hidden>` and stays hidden without JavaScript. Currently used in: contact section of both home pages, header of both CVs, "Verantwortlich"/"Controller" on both privacy pages. `npm test` checks repo and build.
 - **Privacy pages** `/datenschutz` and `/en/privacy`: any new third party, new collected data or new Umami event is added to both in the same change.
 
-**Visitor statistics (Umami Cloud, EU region, explicitly requested November 2026):** one script line in `src/components/Umami.astro` (used by `Base.astro` and the unit converter) and the identical line by hand in every tool under `public/tools/` (a test checks the exact wording). It counts only on the own domain and drops `?`/`#` from URLs, so tool inputs are never sent; "Do Not Track" is respected. Custom events: `data-umami-event="Name"` on buttons (not on same-tab links, Umami intercepts their click), otherwise `window.umami && window.umami.track("Name", {…})`. Current events: "URL kopieren" (all tools, with `data-umami-event-tool`), "PDF-Download" (all `.pdf` links, inline script in `Base.astro`), "Lebenslauf als PDF", "Ins Balken-Tool übernommen" (load combinations), "App installiert" (unit converter).
+**Visitor statistics (Umami Cloud, EU region, explicitly requested November 2026):** one script line in `src/components/Umami.astro` (used by `Base.astro` and `Tool.astro`; a test checks the exact wording on every page). It counts only on the own domain and drops `?`/`#` from URLs, so tool inputs are never sent; "Do Not Track" is respected. Custom events: `data-umami-event="Name"` on buttons (not on same-tab links, Umami intercepts their click), otherwise `window.umami && window.umami.track("Name", {…})`. Current events: "URL kopieren" (all tools, with `data-umami-event-tool`), "PDF-Download" (all `.pdf` links, inline script in `Base.astro`), "Lebenslauf als PDF", "Ins Balken-Tool übernommen" (load combinations), "App installiert" (all tools, with `tool`).
 
 ### Look (strict, unchanged)
 
@@ -70,20 +70,26 @@ src/
   data/tools.ts      Tool list for /tools/ and /en/tools/ (title, description, tags in DE and EN)
   layouts/Base.astro Shared layout: <head>, hreflang, menu, language switch, footer, inline scripts
   layouts/Post.astro Blog post layout (date, reading time, older/newer)
+  layouts/Tool.astro Layout of every tool: head, top bar, footer, manifest; behavior from scripts/tool-page.ts
   components/        Nav, Seo (title, link preview, JSON-LD), BlogList (3 newest on the home page), PersonJsonLd, Umami, Search (Ctrl/⌘ K palette, see "Menu")
   lib/posts.ts       Posts: date/language/URL from the file name, reading time, older/newer, counterpart, postUrl()
   lib/feed.ts        Atom feeds
   lib/einheiten.ts   Calculation core of the unit converter (pure TypeScript functions)
+  lib/tools/<name>.js Calculation cores of the other tools (pure functions, tested in _tests/)
+  lib/tool-app.ts    Manifest and service worker of each tool (PWA), from data/tools.ts
+  scripts/           Client code: tool-page.ts (shared tool behavior), tool-sw.js (service worker template), tools/<name>.js (UI of each tool)
   lib/remark-math-extras.mjs  $$…$$ alone in a paragraph = block formula; remembers whether a post has formulas
   styles/style.css   The whole site design
+  styles/tool.css, tool-form.css  Shared design of the tools (frame; form components)
   pages/             All pages and endpoints, path = URL (see "URLs")
     index, cv, datenschutz, 404, tools/index, blog/index, blog/[slug]     German (404 in English, one for all)
     en/index, en/cv, en/privacy, en/tools/index, en/blog/index, en/blog/[slug]   English
     feed.xml.ts, en/feed.xml.ts, sitemap.xml.ts                         Feeds and sitemap
     style.css.ts                                                        Former URL /style.css (same content as src/styles/style.css)
-    tools/einheiten/index.astro                                         Unit converter (standalone, no Base layout)
+    tools/<name>/index.astro                                            One tool each (Tool layout, German only)
+    tools/[tool]/manifest.webmanifest.ts, sw.js.ts                      App manifest and service worker of every tool
 public/              Published unchanged
-  tools/<name>/      One tool: index.html (standalone page, German only) and icons/
+  tools/<name>/icons/  Icons of one tool: icon.svg and the PNGs from _skripte/icons.mjs (home screen, app)
   QR-tool/           Unchanged copy of QR-Reader.html and QR-Streamer.html from the repo QR-tool; change them there and copy here. Exempt from the site rules (CDN libraries, no Umami, no privacy footer); the tests skip this folder
   assets/katex/      KaTeX 0.16.47 (MIT): only katex.min.css and .woff2 fonts
   images/            profil.jpg, og-image.jpg, projekte/ (project icons), blog/ (post images)
@@ -96,7 +102,7 @@ _docs/               Reference docs for Claude (English), see table above
 _notizen/            Working notes (German)
 _drafts/vorlage.md   Template for new posts
 _tests/              Tests (Node.js), see _tests/README.md
-_skripte/icons.mjs   Exports tool icons from icons/icon.svg to PNG (local Chrome/Edge, no dependency)
+_skripte/icons.mjs   Exports tool icons from icons/icon.svg to PNG (local Chrome/Edge, no dependency; `node _skripte/icons.mjs <name>`)
 ANLEITUNG.md         PDF upload guide (German)
 README.md            Repo description (German)
 ```
@@ -155,9 +161,10 @@ Only what Astro builds from `src/pages/` plus the contents of `public/` is publi
 
 ## Tools
 
-Small web tools for structures, statics and BIM under `/tools/`, German only for now (`/en/tools/` says so). Current tools: `balken` (beam with cantilever, simply supported and continuous), `querschnittswerte` (section properties), `biegebemessung` (bending design of rectangular sections per SIA 262:2025), `lastkombinationen` (load combinations per SIA 260:2013, hands q_d to the beam tool via its hash format `#{"t":"einfeld","e":{...}}`) and `einheiten` (unit converter, installable app). Ideas and order: `_notizen/tool-ideen.md`.
+Small web tools for structures, statics and BIM under `/tools/`, German only for now (`/en/tools/` says so). Every tool is an Astro page on the shared layout `src/layouts/Tool.astro` and an installable offline app (manifest and service worker generated per tool from `src/data/tools.ts`). Current tools: `balken` (beam with cantilever, simply supported and continuous), `querschnittswerte` (section properties), `biegebemessung` (bending design of rectangular sections per SIA 262:2025), `lastkombinationen` (load combinations per SIA 260:2013, hands q_d to the beam tool via its hash format `#{"t":"einfeld","e":{...}}`) and `einheiten` (unit converter, installable app). Ideas and order: `_notizen/tool-ideen.md`.
 
 Non-negotiable for every tool (details and the full checklist in `_docs/tools.md`):
+- Built on the shared parts: `Tool` layout, `src/styles/tool.css` (+ `tool-form.css`), core in `src/lib/tools/<name>.js`, UI in `src/scripts/tools/<name>.js`, icons via `_skripte/icons.mjs`. Do not copy head, footer, theme switch or PWA code into a tool.
 - Looks like the website, works at phone width and in dark mode, prints light with the worked solution open.
 - Inputs in the URL hash, validated before use; "Zurücksetzen" button; clear messages instead of wrong results.
 - Collapsible worked solution ("Rechenweg"), section "Annahmen und Grenzen" with sources and tested cases, footer with the disclaimer "Hilfsmittel für Studium und Vordimensionierung. Es ersetzt keine Prüfung durch eine fachkundige Person."
@@ -168,7 +175,7 @@ Non-negotiable for every tool (details and the full checklist in `_docs/tools.md
 
 - **Once:** install Node.js 24, then `npm install`.
 - **Preview:** `npm run dev` (<http://localhost:4321>). Built site exactly as on Cloudflare: `npm run build`, then `npx wrangler dev`; with curl send `-H "Sec-Fetch-Mode: navigate"`, because Cloudflare treats browser page requests differently.
-- **Before every commit:** `npm run check` (types) and `npm test` (tool calculation cores against formulas, tables and FE; the unit converter; two full builds checking all pages, former URLs, email not in plain text, language switch, internal links, feeds, sitemap, formulas, redirects). Details: `_tests/README.md`. When a blog feature changes, update the test post in `_tests/fixtures/blog` and its check together.
+- **Before every commit:** `npm run check` (types) and `npm test` (tool calculation cores against formulas, tables and FE; the unit converter; two full builds checking all pages, former URLs, email not in plain text, language switch, internal links, feeds, sitemap, formulas, redirects, app/PWA of every tool). Details: `_tests/README.md`. When a blog feature changes, update the test post in `_tests/fixtures/blog` and its check together.
 - **Deploy:** push to `main` runs `.github/workflows/deploy.yml` (types, tests, build, `wrangler deploy`, ~1–2 minutes). If a step fails, the previous site stays online; errors are in the **Actions** tab. Pull requests are only built and checked. After changes to domain, DNS or Cloudflare settings: `node _tests/live-pruefung.js`.
 - **Cache:** after changing the Markdown plugins (`astro.config.mjs`, `src/lib/remark-math-extras.mjs`), delete `.astro/` and `node_modules/.astro/`.
 - **Dependencies:** exact versions. When updating `katex`, also copy `katex.min.css` and the `.woff2` fonts from `node_modules/katex/dist/` to `public/assets/katex/` and update `VERSION.txt`.

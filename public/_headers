@@ -1,6 +1,6 @@
 # Cloudflare: wie lange Browser Dateien speichern dürfen (siehe _docs/hosting.md, "Caching").
 # HTML-Seiten haben keine Regel: Cloudflare schickt dort "max-age=0, must-revalidate",
-# damit ein Deploy sofort sichtbar ist. Der Service Worker des Einheiten-Umrechners bleibt ebenfalls ohne Regel.
+# damit ein Deploy sofort sichtbar ist. Die Service Worker und Manifeste der Tools (/tools/<name>/sw.js, manifest.webmanifest) bleiben ebenfalls ohne Regel.
 
 # Von Astro gebündelt, Prüfsumme im Namen: ändert sich der Inhalt, ändert sich der Name
 /_astro/*

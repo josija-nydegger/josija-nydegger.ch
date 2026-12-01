@@ -1,0 +1,93 @@
+---
+// Layout aller Tools unter /tools/<slug>/ (eigenständige Seite ohne Menü der Website, Deutsch).
+// Liefert Kopf (Titel, Link-Vorschau, Favicons, Home-Bildschirm-Symbol, Statistik, App-Manifest),
+// die Kopfzeile "← Tools" / "URL kopieren", die Fusszeile mit Hinweis und Farbschema sowie das
+// gemeinsame Verhalten (src/scripts/tool-page.ts, mit Service Worker).
+// Design: die Seite importiert src/styles/tool.css (und meist tool-form.css) selbst im Frontmatter, vor ihrem
+// eigenen <style is:global>. Grund: Astro setzt CSS des Layouts hinter das CSS der Seite, die gemeinsamen
+// Regeln würden sonst die eigenen Regeln des Tools überschreiben (_tests/website.test.js prüft die Reihenfolge).
+// Jedes Tool ist eine installierbare App: Manifest und Service Worker aus src/pages/tools/[tool]/.
+// Inhalt der Seite (h1, Einleitung, Eingaben, Rechenweg, "Annahmen und Grenzen") kommt in den Slot.
+//
+// <Tool slug="balken" description="…"> … </Tool>
+import { toolBySlug } from '../data/tools';
+import { absoluteUrl } from '../data/site';
+import Umami from '../components/Umami.astro';
+
+interface Props {
+  /** Ordnername wie in src/data/tools.ts */
+  slug: string;
+  /** Beschreibung für Suchmaschinen und Link-Vorschau (darf ausführlicher sein als in der Tool-Liste) */
+  description: string;
+  /** Seitentitel ohne "| Josija Nydegger", Standard: Titel aus src/data/tools.ts */
+  title?: string;
+}
+
+const { slug, description } = Astro.props;
+const tool = toolBySlug(slug);
+const title = `${Astro.props.title ?? tool.title.de} | Josija Nydegger`;
+const url = absoluteUrl(tool.url);
+const base = tool.url;
+---
+<!doctype html>
+<html lang="de-CH" data-tool={slug}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script is:inline>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>{title}</title>
+<!-- Link-Vorschau (LinkedIn, WhatsApp usw.) und Suchmaschinen; ohne og:image, damit das kleine Symbol erscheint -->
+<link rel="canonical" href={url}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Josija Nydegger">
+<meta property="og:locale" content="de_CH">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={url}>
+<meta name="twitter:card" content="summary">
+<meta name="author" content="Josija Nydegger">
+<meta name="description" content={description}>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<!-- Symbol und Name auf dem iOS-Home-Bildschirm (eigenes Symbol pro Tool, Quelle icons/icon.svg) -->
+<link rel="apple-touch-icon" href={base + 'icons/apple-touch-icon.png'}>
+<meta name="apple-mobile-web-app-title" content={tool.short}>
+<Umami />
+<!-- App: Manifest und Farbe der Titelleiste -->
+<link rel="manifest" href={base + 'manifest.webmanifest'}>
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="back" href="/tools/">← Tools</a>
+    <button class="link-btn" type="button" id="copy-url" data-umami-event="URL kopieren" data-umami-event-tool={slug} title="Link mit den aktuellen Eingaben kopieren" hidden>URL kopieren</button>
+  </div>
+
+  <slot />
+
+  <footer>
+    <p><strong>Hinweis:</strong> Hilfsmittel für Studium und Vordimensionierung. Es ersetzt keine Prüfung durch eine fachkundige Person.</p>
+    <div class="foot-row">
+      <p>© {new Date().getFullYear()} Josija Nydegger - <a href="https://github.com/josija-nydegger">GitHub</a> - <a href="https://josija-nydegger.ch/">Website</a> - <a href="/datenschutz">Datenschutz</a></p>
+      <div class="theme" role="group" aria-label="Farbschema" hidden>
+        <button type="button" data-theme="light" aria-label="Hell" title="Hell">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" data-theme="dark" aria-label="Dunkel" title="Dunkel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <button type="button" data-theme="system" aria-label="System" title="System">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+</main>
+<script>
+import '../scripts/tool-page';
+</script>
+</body>
+</html>

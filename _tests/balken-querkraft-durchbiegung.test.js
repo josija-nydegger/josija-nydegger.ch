@@ -1,9 +1,6 @@
 // Balken-Tool: Querkraft und Durchbiegung gegen Formeln und eine unabhängige FE-Rechnung.
-// Start: node _tests/balken-querkraft-durchbiegung.test.js   (optional Pfad zur HTML-Datei als Argument)
-const fs=require('fs');
-const path=require('path');
-const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','public','tools','balken','index.html'),'utf8');
-const solve=new Function(html.slice(html.indexOf('/*CALC-START*/'),html.indexOf('/*CALC-END*/'))+';return solve;')();
+// Start: node _tests/balken-querkraft-durchbiegung.test.js   (Rechenkern src/lib/tools/balken.js)
+const { solve } = require('../src/lib/tools/balken.js');
 let fails=0;
 const chk=(n,g,e,tol=1e-6)=>{const ok=Math.abs(g-e)<=tol*Math.max(1e-9,Math.abs(e))||Math.abs(g-e)<1e-12;if(!ok)fails++;console.log((ok?'OK  ':'FAIL')+' '+n+': '+g.toPrecision(7)+' (soll '+e.toPrecision(7)+')');};
 function fe(m,EI){

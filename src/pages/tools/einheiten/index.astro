@@ -1,262 +1,15 @@
 ---
-// Einheiten-Umrechner, /tools/einheiten/.
-// Anders als die übrigen Tools (public/tools/<name>/index.html) eine Astro-Seite, damit die Rechenlogik
-// in TypeScript (src/lib/einheiten.ts) liegen und getestet werden kann. Aussehen und Kopf wie die übrigen Tools,
-// ohne Base-Layout. Das Skript unten bündelt Astro in eine eigene Datei unter /_astro/.
-// Installierbar als App (nur dieses Tool): manifest.webmanifest, sw.js und icons/ in public/tools/einheiten/.
+// Einheiten-Umrechner, /tools/einheiten/. Layout, Kopf, Fusszeile und App (PWA): src/layouts/Tool.astro.
+// Rechenlogik in TypeScript (src/lib/einheiten.ts, getestet in _tests/einheiten.test.mjs); das Skript unten
+// bündelt Astro unter /_astro/.
+import Tool from '../../../layouts/Tool.astro';
+import '../../../styles/tool.css';
 import { categories } from '../../../lib/einheiten';
-import Umami from '../../../components/Umami.astro';
 
-const title = 'Einheiten-Umrechner | Josija Nydegger';
 const description = 'Einheiten aus dem Bauingenieurwesen umrechnen und mit ihnen rechnen: kN/cm² in MPa, kNm in Nmm, kN/m³ in kg/m³ mit wählbarem g, Bewehrung aus Ø und Abstand, Bauphysik, Durchfluss, Neigung in % und 1:n, °C und K. Freitext-Eingabe, offline als App nutzbar.';
-const url = 'https://josija-nydegger.ch/tools/einheiten/';
 const examples = ['12.5 kN/cm2 in MPa', '3.5 kN/m * 6 m', '25 kN/m3 in kg/m3', 'd12 s15', '1 cm4 in mm4', '0.2 m / (0.04 W/mK)', '36 km/h in m/s', '5 % in 1:n', '20 °C in K'];
 ---
-<!doctype html>
-<html lang="de-CH">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<script is:inline>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
-<title>{title}</title>
-<!-- Link-Vorschau (LinkedIn, WhatsApp usw.) und Suchmaschinen, wie bei den übrigen Tools von Hand -->
-<link rel="canonical" href={url}>
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Josija Nydegger">
-<meta property="og:locale" content="de_CH">
-<meta property="og:title" content={title}>
-<meta property="og:description" content={description}>
-<meta property="og:url" content={url}>
-<meta name="twitter:card" content="summary">
-<meta name="author" content="Josija Nydegger">
-<meta name="description" content={description}>
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<!-- Symbol und Name auf dem iOS-Home-Bildschirm (eigenes Symbol pro Tool, Quelle icons/icon.svg) -->
-<link rel="apple-touch-icon" href="/tools/einheiten/icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Einheiten">
-<Umami />
-<!-- App (nur dieses Tool): Manifest und Farbe der Titelleiste -->
-<link rel="manifest" href="/tools/einheiten/manifest.webmanifest">
-<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
-<style is:inline>
-  /* Farben und Typografie wie style.css der Website (josija-nydegger.ch) und die übrigen Tools. */
-  :root {
-    color-scheme: light dark;
-    --bg: #fcfcfb;
-    --text: #1a1a1a;
-    --muted: #6b6a66;
-    --border: #e7e6e2;
-    --accent: #1a1a1a;
-    --tag-bg: #f1f0ed;
-    --ok: #2e7d4f;
-    --error-bg: #fbeceb;
-    --error-fg: #8a1f11;
-    --field: #ffffff;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #151515; --text: #e5e3de; --muted: #9e9c97; --border: #2b2b2a; --accent: #e5e3de; --tag-bg: #222221;
-      --ok: #6fd39a; --error-bg: #3a1d1a; --error-fg: #ffb4a8; --field: #1b1b1a;
-    }
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #151515; --text: #e5e3de; --muted: #9e9c97; --border: #2b2b2a; --accent: #e5e3de; --tag-bg: #222221;
-    --ok: #6fd39a; --error-bg: #3a1d1a; --error-fg: #ffb4a8; --field: #1b1b1a;
-  }
-  :root[data-theme="light"] { color-scheme: light; }
-
-  /* ---------- Grundlayout wie Website ---------- */
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
-    font-size: 15px;
-    line-height: 1.65;
-  }
-  main { max-width: 680px; margin: 0 auto; padding: 56px 20px 40px; }
-  a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
-  a:hover { text-decoration-color: var(--accent); }
-  .back { display: inline-block; margin-bottom: 28px; color: var(--muted); text-decoration: none; font-size: 14px; }
-  .back:hover { color: var(--text); }
-  /* Kopfzeile: ← Tools und "URL kopieren" (in der installierten App gibt es keine Adresszeile) */
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; }
-  .top .back { margin-bottom: 0; }
-  .link-btn {
-    font: inherit; font-size: 13px; line-height: 1.5; padding: 2px 12px; border-radius: 999px;
-    border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer;
-  }
-  .link-btn:hover { color: var(--text); border-color: var(--accent); }
-  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; }
-  h2 { font-size: 16px; margin: 44px 0 16px; }
-  p { margin: 0 0 14px; }
-  .lead { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
-  sub, sup { font-size: 0.72em; line-height: 0; }
-  kbd { font-family: var(--mono); font-size: 11.5px; padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--tag-bg); }
-
-  /* ---------- Eingabe ---------- */
-  .query {
-    display: flex; align-items: center; height: 50px;
-    border: 1px solid var(--border); border-radius: 10px; background: var(--field); padding: 0 6px 0 14px;
-  }
-  .query:focus-within { border-color: var(--accent); }
-  .query input {
-    flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--text);
-    font-family: var(--mono); font-size: 17px; padding: 0;
-  }
-  .query input:focus { outline: none; }
-  .query input::placeholder { color: var(--muted); }
-  .icon-btn {
-    flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px;
-    background: none; color: var(--muted); cursor: pointer; font-size: 19px; line-height: 1;
-  }
-  .icon-btn:hover { color: var(--text); background: var(--tag-bg); }
-  .icon-btn[aria-pressed="true"] { color: var(--text); }
-  .icon-btn:disabled { opacity: 0.35; pointer-events: none; }
-  .clear-btn { font-size: 24px; touch-action: manipulation; }
-  .settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
-  .settings label, .settings .lbl-g { display: flex; align-items: center; gap: 8px; }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
-  .seg button {
-    font: inherit; font-size: 13px; font-family: var(--mono); padding: 1px 10px; border: 0; border-radius: 999px;
-    background: none; color: var(--muted); cursor: pointer;
-  }
-  .seg button[aria-pressed="true"] { background: var(--tag-bg); color: var(--text); }
-  select {
-    font: inherit; font-size: 13px; height: 28px; padding: 0 4px;
-    border: 1px solid var(--border); border-radius: 8px; background: var(--field); color: var(--text);
-  }
-  select:focus { outline: none; border-color: var(--accent); }
-  .keys { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
-  .chip {
-    font: inherit; font-family: var(--mono); font-size: 12.5px; line-height: 1.5; padding: 2px 10px; border-radius: 999px;
-    border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer;
-  }
-  .chip:hover { border-color: var(--accent); }
-  .chip-wrap { display: inline-flex; align-items: center; }
-  .chip-wrap .chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-  .chip-x {
-    font: inherit; font-size: 12.5px; line-height: 1.5; padding: 2px 8px; border: 1px solid var(--border); border-left: 0;
-    border-radius: 0 999px 999px 0; background: none; color: var(--muted); cursor: pointer;
-  }
-  .chip-x:hover { color: var(--text); }
-
-  /* ---------- Ergebnis ---------- */
-  .out { margin-top: 28px; min-height: 90px; }
-  .main-result { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 14px 0; display: flex; align-items: flex-start; gap: 12px; }
-  .main-result .txt { flex: 1; min-width: 0; }
-  .main-result .big { font-size: 24px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .main-result p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
-  .main-result .g { color: var(--text); }
-  .empty { color: var(--muted); font-size: 14px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 14px 0; margin: 0; }
-  .error {
-    background: var(--error-bg); color: var(--error-fg);
-    padding: 10px 12px; border-radius: 8px; margin: 0; font-size: 14px;
-  }
-  .hints { margin: 12px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
-  .hints li { margin: 2px 0; }
-  .group-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 0 6px; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: baseline; }
-  th { font-weight: 600; font-size: 13px; color: var(--muted); }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; width: 50%; }
-  td.unit { white-space: nowrap; }
-  td.note { color: var(--muted); font-size: 12.5px; text-align: right; white-space: nowrap; }
-  .results tr:first-child td { border-top: 1px solid var(--border); }
-  .results tbody tr { cursor: pointer; }
-  .results tbody tr:hover td, .results tbody tr:focus td { background: var(--tag-bg); }
-  .results tbody tr:focus { outline: none; }
-  .results tr.is-input td.num, .results tr.is-input td.unit { color: var(--muted); }
-  .units td:first-child { color: var(--muted); font-size: 14px; }
-  .units td:last-child { font-family: var(--mono); font-size: 13px; }
-  @media (max-width: 560px) { td { padding: 7px 4px; } }
-
-  /* Kurze Bestätigung nach dem Kopieren, ohne Animation */
-  .toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0;
-    background: var(--text); color: var(--bg); font-size: 13px; padding: 6px 14px; border-radius: 999px;
-    max-width: calc(100% - 40px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .toast[hidden] { display: none; }
-
-  /* ---------- Rechenweg (Formeln wie Codeblöcke der Website) ---------- */
-  details { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 14px; }
-  summary { cursor: pointer; font-weight: 600; }
-  .formula {
-    font-family: var(--mono); font-size: 13px; margin-top: 12px;
-    background: var(--tag-bg); padding: 14px; border-radius: 8px; line-height: 1.8; overflow-x: auto; white-space: pre;
-  }
-  .history { list-style: none; margin: 8px 0 0; padding: 0; }
-  .history li { border-bottom: 1px solid var(--border); }
-  .history button {
-    display: block; width: 100%; text-align: left; font: inherit; font-family: var(--mono); font-size: 13px;
-    padding: 6px 4px; border: 0; background: none; color: var(--text); cursor: pointer;
-  }
-  .history button:hover { background: var(--tag-bg); }
-
-  /* ---------- Buttons wie .button der Website ---------- */
-  .btn {
-    font: inherit; font-size: 14px; line-height: 1.5; padding: 6px 16px; border-radius: 999px;
-    border: 1px solid var(--border); background: none; color: var(--accent); cursor: pointer; text-decoration: none; display: inline-block;
-  }
-  .btn:hover { border-color: var(--accent); }
-  .tools { display: flex; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
-  .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
-  .muted { color: var(--muted); font-size: 13px; margin: 0; }
-
-  ul.list { margin: 0 0 14px; padding-left: 20px; font-size: 13px; color: var(--muted); }
-  ul.list li { margin: 2px 0; }
-  ul.memo { margin: 0; padding-left: 20px; font-size: 14px; }
-  ul.memo li { margin: 3px 0; }
-
-  /* ---------- Fusszeile wie Website ---------- */
-  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
-  footer p { margin: 0 0 8px; }
-  footer a { color: var(--muted); }
-  footer a:hover { color: var(--text); }
-  .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .foot-row p { margin: 0; }
-  .theme { display: flex; gap: 2px; }
-  .theme[hidden] { display: none; }
-  .theme button {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
-    background: none; color: var(--muted); cursor: pointer;
-  }
-  .theme button:hover { color: var(--text); }
-  .theme button[aria-pressed="true"] { background: var(--tag-bg); color: var(--text); }
-  .theme svg { width: 16px; height: 16px; }
-  [hidden] { display: none !important; }
-
-  /* ---------- Druck / PDF ---------- */
-  @media print {
-    :root:root:root {
-      color-scheme: light;
-      --bg: #ffffff; --text: #1a1a1a; --muted: #555555; --border: #dddddd; --accent: #1a1a1a; --tag-bg: #f1f0ed;
-      --ok: #2e7d4f; --field: #ffffff;
-    }
-    body { font-size: 10.5pt; line-height: 1.45; }
-    main { max-width: none; padding: 0; }
-    .back, .link-btn, .tools, .theme, .keys, .chips, .icon-btn, .toast, #saved, #link-note { display: none !important; }
-    table, .formula, .main-result { break-inside: avoid; }
-    a { text-decoration: none; }
-  }
-</style>
-</head>
-<body>
-<main>
-  <div class="top">
-    <a class="back" href="/tools/">← Tools</a>
-    <button class="link-btn" type="button" id="copy-url" data-umami-event="URL kopieren" data-umami-event-tool="einheiten" title="Link mit der aktuellen Eingabe kopieren" hidden>URL kopieren</button>
-  </div>
+<Tool slug="einheiten" description={description}>
   <h1>Einheiten-Umrechner</h1>
   <p class="lead">Einheiten aus dem Bauingenieurwesen umrechnen und mit ihnen rechnen: Kräfte, Lasten, Spannungen, Momente, Querschnittswerte, Bewehrung, Bettung, Bauphysik und Energie, Durchfluss, Geschwindigkeit, Frequenz, Neigungen und Temperaturen. Eingabe als Text, z. B. «12.5 kN/cm2 in MPa», «3.5 kN/m * 6 m» oder «d12 s15».</p>
 
@@ -378,28 +131,81 @@ const examples = ['12.5 kN/cm2 in MPa', '3.5 kN/m * 6 m', '25 kN/m3 in kg/m3', '
   </ul>
   <p class="note">Grundlagen: Internationales Einheitensystem (SI), BIPM, SI-Broschüre, 9. Auflage 2019 (Einheiten, Vorsätze, Schreibweise); Normfallbeschleunigung g<sub>n</sub> = 9.80665 m/s² (3. CGPM 1901); empfohlene Einheiten nach SIA 260:2013, Ziffer 1.3.2.</p>
   <p class="note">Geprüfte Testfälle (automatisch, mit Gegenprobe): 1 kN/cm² = 10 MPa, 1 N/mm² = 1000 kN/m², 1 cm⁴ = 10'000 mm⁴, 1 kNm = 1'000'000 Nmm, 25 kN/m³ = 2548 kg/m³ (g = 9.81), 1 t = 10 kN (g = 10), 100 % = 45°, 5 % = 1:20, 20 °C = 293.15 K, ΔT 20 °C = 20 K, 3.5 kN/m · 6 m = 21 kN, mN und MN unterscheiden sich um 10<sup>9</sup>, «1'250,5 kN» = 1250.5 kN, «1 kN in MPa» ergibt einen Fehler, 36 km/h = 10 m/s, 10 l/s = 36 m³/h, 1 kWh = 3.6 MJ, 3 kW · 2 h = 6 kWh, 0.2 m / 0.04 W/(m·K) = 5 m²·K/W, 1 ha = 10'000 m², 5 Hz = 300/min, d12 s15 = 7.54 cm²/m, 4 d16 = 8.04 cm², π · (12 mm)² / 4 = 113.1 mm², (16 m²)^0.5 = 4 m, ans · 1.35; dazu alle Einheiten der Liste oben hin und zurück, Schreibweisen, Rundung und ungültige Eingaben.</p>
+</Tool>
 
-  <footer>
-    <p><strong>Hinweis:</strong> Hilfsmittel für Studium und Vordimensionierung. Es ersetzt keine Prüfung durch eine fachkundige Person.</p>
-    <div class="foot-row">
-      <p>© 2026 Josija Nydegger - <a href="https://github.com/josija-nydegger">GitHub</a> - <a href="https://josija-nydegger.ch/">Website</a> - <a href="/datenschutz">Datenschutz</a></p>
-      <div class="theme" role="group" aria-label="Farbschema" hidden>
-        <button type="button" data-theme="light" aria-label="Hell" title="Hell">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </button>
-        <button type="button" data-theme="dark" aria-label="Dunkel" title="Dunkel">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-        <button type="button" data-theme="system" aria-label="System" title="System">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
-        </button>
-      </div>
-    </div>
-  </footer>
-</main>
+<style is:global>
+/* Nur was dieses Tool zusätzlich braucht; Grundlage: src/styles/tool.css */
+.link-btn:hover { border-color:var(--accent); }
+kbd { font-family: var(--mono); font-size: 11.5px; padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--tag-bg); }
+.query { display: flex; align-items: center; height: 50px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); padding: 0 6px 0 14px; }
+.query:focus-within { border-color: var(--accent); }
+.query input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--text); font-family: var(--mono); font-size: 17px; padding: 0; }
+.query input:focus { outline: none; }
+.query input::placeholder { color: var(--muted); }
+.icon-btn { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; font-size: 19px; line-height: 1; }
+.icon-btn:hover { color: var(--text); background: var(--tag-bg); }
+.icon-btn[aria-pressed="true"] { color: var(--text); }
+.icon-btn:disabled { opacity: 0.35; pointer-events: none; }
+.clear-btn { font-size: 24px; touch-action: manipulation; }
+.settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.settings label, .settings .lbl-g { display: flex; align-items: center; gap: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
+.seg button { font: inherit; font-size: 13px; font-family: var(--mono); padding: 1px 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--tag-bg); color: var(--text); }
+select { font: inherit; font-size: 13px; height: 28px; padding: 0 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); color: var(--text); }
+select:focus { outline: none; border-color: var(--accent); }
+.keys { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.chip { font: inherit; font-family: var(--mono); font-size: 12.5px; line-height: 1.5; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip-wrap { display: inline-flex; align-items: center; }
+.chip-wrap .chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.chip-x { font: inherit; font-size: 12.5px; line-height: 1.5; padding: 2px 8px; border: 1px solid var(--border); border-left: 0; border-radius: 0 999px 999px 0; background: none; color: var(--muted); cursor: pointer; }
+.chip-x:hover { color: var(--text); }
+.out { margin-top: 28px; min-height: 90px; }
+.main-result { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 14px 0; display: flex; align-items: flex-start; gap: 12px; }
+.main-result .txt { flex: 1; min-width: 0; }
+.main-result .big { font-size: 24px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.main-result p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.main-result .g { color: var(--text); }
+.empty { color: var(--muted); font-size: 14px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 14px 0; margin: 0; }
+.error { margin:0; }
+.hints { margin: 12px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+.hints li { margin: 2px 0; }
+.group-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 0 6px; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; width: 50%; }
+td.unit { white-space: nowrap; }
+td.note { color: var(--muted); font-size: 12.5px; text-align: right; white-space: nowrap; }
+.results tbody tr { cursor: pointer; }
+.results tbody tr:hover td, .results tbody tr:focus td { background: var(--tag-bg); }
+.results tbody tr:focus { outline: none; }
+.results tr.is-input td.num, .results tr.is-input td.unit { color: var(--muted); }
+.units td:first-child { color: var(--muted); font-size: 14px; }
+.units td:last-child { font-family: var(--mono); font-size: 13px; }
+@media (max-width: 560px) {
+  td { padding: 7px 4px; }
+}
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0; background: var(--text); color: var(--bg); font-size: 13px; padding: 6px 14px; border-radius: 999px; max-width: calc(100% - 40px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast[hidden] { display: none; }
+.formula { white-space:pre; margin-top:12px; font-family:var(--mono); }
+.history { list-style: none; margin: 8px 0 0; padding: 0; }
+.history li { border-bottom: 1px solid var(--border); }
+.history button { display: block; width: 100%; text-align: left; font: inherit; font-family: var(--mono); font-size: 13px; padding: 6px 4px; border: 0; background: none; color: var(--text); cursor: pointer; }
+.history button:hover { background: var(--tag-bg); }
+.btn { text-decoration:none; display:inline-block; }
+.muted { color: var(--muted); font-size: 13px; margin: 0; }
+ul.memo { margin: 0; padding-left: 20px; font-size: 14px; }
+ul.memo li { margin: 3px 0; }
+[hidden] { display: none !important; }
+@media print {
+  .keys, .chips, .icon-btn, .toast, #saved { display: none !important; }
+  .main-result { break-inside: avoid; }
+}
+</style>
 
 <script>
 // Oberfläche des Einheiten-Umrechners. Die Rechenlogik liegt in src/lib/einheiten.ts (ohne DOM, getestet).
+// Farbschema, "URL kopieren", Drucken und App (Service Worker): src/scripts/tool-page.ts über das Layout.
 import { convert, G_DEFAULT, SIG_DEFAULT, type Dim, type Outcome, type Row, type Success } from '../../../lib/einheiten';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -513,20 +319,6 @@ async function copy(text: string) {
   toast(ok ? 'Kopiert: ' + text : 'Kopieren nicht möglich');
   if (ok) addHistory(input.value);
 }
-
-// "URL kopieren": Link mit der aktuellen Eingabe (#...), auch in der installierten App ohne Adresszeile.
-// Ohne JavaScript bleibt der Button ausgeblendet.
-const urlBtn = $<HTMLButtonElement>('copy-url');
-urlBtn.hidden = false;
-urlBtn.addEventListener('click', async () => {
-  save();
-  try {
-    await navigator.clipboard.writeText(location.href);
-    toast('Link kopiert');
-  } catch (e) {
-    toast('Kopieren nicht möglich');
-  }
-});
 
 // ---------- Darstellung ----------
 let current: Outcome | null = null;
@@ -751,45 +543,9 @@ window.addEventListener('hashchange', () => {
   render();
 });
 
-window.addEventListener('beforeprint', () => { $<HTMLDetailsElement>('steps-wrap').open = true; });
-
 syncControls();
 render();
 renderSaved();
 renderAns();
 input.focus();
-
-// Hell / Dunkel / System: wie in src/layouts/Base.astro, gleicher Speicherschlüssel "theme".
-(function () {
-  const root = document.documentElement;
-  const group = document.querySelector<HTMLElement>('.theme');
-  if (!group) return;
-  const buttons = group.querySelectorAll<HTMLButtonElement>('button');
-  function apply(theme: string | undefined) {
-    if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
-    else { delete root.dataset.theme; theme = 'system'; }
-    try {
-      if (theme === 'system') localStorage.removeItem('theme');
-      else localStorage.setItem('theme', theme);
-    } catch (e) { /* ohne Speicher gilt die Wahl nur bis zum Neuladen */ }
-    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === theme)));
-  }
-  buttons.forEach(b => b.addEventListener('click', () => apply(b.dataset.theme)));
-  apply(root.dataset.theme);
-  group.hidden = false;
-})();
-
-// Besucherstatistik (Umami): zählen, wie oft die App installiert wird (ohne weitere Angaben)
-window.addEventListener('appinstalled', () => {
-  (window as { umami?: { track: (name: string) => void } }).umami?.track('App installiert');
-});
-
-// Offline-Betrieb als App: Service Worker nur für dieses Tool (Scope /tools/einheiten/), nicht in "npm run dev"
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/tools/einheiten/sw.js', { scope: '/tools/einheiten/' }).catch(() => { /* ohne Offline-Betrieb weiter */ });
-  });
-}
 </script>
-</body>
-</html>
