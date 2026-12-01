@@ -1,12 +1,13 @@
 // Exportiert die App- und Home-Bildschirm-Symbole der Tools aus public/tools/<name>/icons/icon.svg als PNG.
 // Gerendert wird mit dem lokal installierten Chrome oder Edge über das DevTools-Protokoll (Node 24 hat
 // WebSocket eingebaut): keine npm-Abhängigkeit. Pfad zum Browser bei Bedarf mit CHROME=... angeben.
-// Start: node _skripte/icons.mjs
+// Start: node _skripte/icons.mjs            alle Tools (jeder Ordner public/tools/<name>/ mit icons/icon.svg)
+//        node _skripte/icons.mjs balken     nur die genannten Tools
 //
-// Ausgaben je Tool:
+// Ausgaben je Tool (jedes Tool ist eine App mit Manifest, siehe src/pages/tools/[tool]/manifest.webmanifest.ts):
 //   apple-touch-icon.png   180×180, randlos, ohne Transparenz (RGB ohne Alphakanal), iOS rundet selbst
-//   icon-192/512.png       nur Tools mit Manifest: runde Ecken, transparent aussen (purpose "any")
-//   icon-maskable-192/512  nur Tools mit Manifest: randlos (purpose "maskable")
+//   icon-192/512.png       runde Ecken, transparent aussen (purpose "any")
+//   icon-maskable-192/512  randlos (purpose "maskable")
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -15,13 +16,14 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TOOLS = {
-  einheiten: { manifest: true },
-  querschnittswerte: {},
-  balken: {},
-  biegebemessung: {},
-  lastkombinationen: {}
-};
+const TOOLS_DIR = path.join(ROOT, 'public', 'tools');
+const ALL = fs.readdirSync(TOOLS_DIR).filter(t => fs.existsSync(path.join(TOOLS_DIR, t, 'icons', 'icon.svg')));
+const TOOLS = process.argv.length > 2 ? process.argv.slice(2) : ALL;
+const unknown = TOOLS.filter(t => !ALL.includes(t));
+if (unknown.length) {
+  console.error('Kein public/tools/<name>/icons/icon.svg für: ' + unknown.join(', '));
+  process.exit(1);
+}
 const BG = [0x0f, 0x2a, 0x4a]; // Hintergrund der Symbole (#0f2a4a)
 const RADIUS = 96 / 512;        // Eckenradius der "any"-Icons
 
@@ -136,15 +138,13 @@ function toOpaqueRgb(png) {
 
 // ---------- Export ----------
 try {
-  for (const [tool, opt] of Object.entries(TOOLS)) {
-    const dir = path.join(ROOT, 'public', 'tools', tool, 'icons');
+  for (const tool of TOOLS) {
+    const dir = path.join(TOOLS_DIR, tool, 'icons');
     const svg = fs.readFileSync(path.join(dir, 'icon.svg'), 'utf8');
     const files = [['apple-touch-icon.png', toOpaqueRgb(await render(svg, 180, false))]];
-    if (opt.manifest) {
-      for (const size of [192, 512]) {
-        files.push([`icon-${size}.png`, await render(svg, size, true)]);
-        files.push([`icon-maskable-${size}.png`, toOpaqueRgb(await render(svg, size, false))]);
-      }
+    for (const size of [192, 512]) {
+      files.push([`icon-${size}.png`, await render(svg, size, true)]);
+      files.push([`icon-maskable-${size}.png`, toOpaqueRgb(await render(svg, size, false))]);
     }
     for (const [name, data] of files) {
       fs.writeFileSync(path.join(dir, name), data);

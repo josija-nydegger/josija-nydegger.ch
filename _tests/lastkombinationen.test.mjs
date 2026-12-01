@@ -1,21 +1,12 @@
 // Lastkombinationen-Tool: Rechenkern compute() gegen Handrechnungen nach SIA 260:2013.
-// Ohne Abhängigkeiten: liest den Block zwischen /*CALC-START*/ und /*CALC-END*/ aus der HTML-Datei.
-// Start: node _tests/lastkombinationen.test.mjs [pfad/zur/index.html]
+// Ohne Abhängigkeiten: importiert den Rechenkern src/lib/tools/lastkombinationen.js.
+// Start: node _tests/lastkombinationen.test.mjs
 //
 // Formel Tragsicherheit SIA 260:2013, 4.4.3.4, Gl. (16): γG·Gk + γQ1·Qk1 + ψ0i·Qki (Begleiter ohne γQ).
 // Normwerte (SIA 260:2013): Tabelle 1, Typ 2: γG,sup = 1.35, γG,inf = 0.80, γQ = 1.50.
 // Anhang A, Tabelle 2: Kat. A ψ = 0.7/0.5/0.3; Kat. E ψ = 1.0/0.9/0.8; Wind ψ = 0.6/0.5/0;
 // Schnee ψ0 = 1 − 60/h0, ψ1 = 1 − 250/h0, ψ2 = 1 − 1000/h0.
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const file = process.argv[2] || path.join(here, '..', 'public', 'tools', 'lastkombinationen', 'index.html');
-const html = fs.readFileSync(file, 'utf8');
-const m = /\/\*CALC-START\*\/([\s\S]*?)\/\*CALC-END\*\//.exec(html);
-if (!m) { console.log('FEHLER: CALC-START/CALC-END nicht gefunden'); process.exit(1); }
-const { compute, snowLoad, SNOW, GAMMA, QTYPES } = new Function(m[1] + '\nreturn { compute, snowLoad, SNOW, GAMMA, QTYPES };')();
+import { compute, snowLoad, SNOW, GAMMA, QTYPES } from '../src/lib/tools/lastkombinationen.js';
 
 let fails = 0;
 const chk = (name, got, exp, tol = 1e-9) => {

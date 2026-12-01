@@ -1,9 +1,14 @@
-// Liste der Tools für /tools/ und /en/tools/ (neueste zuerst).
-// Neues Tool: Ordner public/tools/<name>/index.html ablegen (ohne Front Matter) und hier oben einen Eintrag ergänzen.
+// Liste der Tools für /tools/ und /en/tools/ (neueste zuerst). Jedes Tool ist zugleich eine App (PWA):
+// Manifest und Service Worker entstehen daraus (src/pages/tools/[tool]/), Seitenkopf im Layout src/layouts/Tool.astro.
+// Neues Tool: siehe _docs/tools.md (Seite src/pages/tools/<slug>/index.astro, Symbole public/tools/<slug>/icons/).
 import type { Lang } from './i18n';
 
-type Tool = {
+export type Tool = {
+  /** Ordnername und Kennung, z. B. "balken" (Adresse /tools/<slug>/) */
+  slug: string;
   url: string;
+  /** Name unter dem Symbol auf dem Home-Bildschirm und als App, höchstens 12 Zeichen */
+  short: string;
   year: number;
   title: Record<Lang, string>;
   description: Record<Lang, string>;
@@ -12,7 +17,9 @@ type Tool = {
 
 export const tools: Tool[] = [
   {
+    slug: 'einheiten',
     url: '/tools/einheiten/',
+    short: 'Einheiten',
     year: 2026,
     title: {
       de: 'Einheiten-Umrechner',
@@ -28,7 +35,9 @@ export const tools: Tool[] = [
     }
   },
   {
+    slug: 'lastkombinationen',
     url: '/tools/lastkombinationen/',
+    short: 'Lastkombi',
     year: 2026,
     title: {
       de: 'Lastkombinationen (SIA 260)',
@@ -44,7 +53,9 @@ export const tools: Tool[] = [
     }
   },
   {
+    slug: 'biegebemessung',
     url: '/tools/biegebemessung/',
+    short: 'Bemessung',
     year: 2026,
     title: {
       de: 'Biegebemessung Rechteckquerschnitt (SIA 262)',
@@ -60,7 +71,9 @@ export const tools: Tool[] = [
     }
   },
   {
+    slug: 'balken',
     url: '/tools/balken/',
+    short: 'Balken',
     year: 2026,
     title: {
       de: 'Balken mit Auskragung',
@@ -76,7 +89,9 @@ export const tools: Tool[] = [
     }
   },
   {
+    slug: 'querschnittswerte',
     url: '/tools/querschnittswerte/',
+    short: 'Querschnitte',
     year: 2026,
     title: {
       de: 'Querschnittswerte',
@@ -92,3 +107,10 @@ export const tools: Tool[] = [
     }
   }
 ];
+
+/** Tool zu einem Ordnernamen (Fehler beim Build, wenn es fehlt) */
+export function toolBySlug(slug: string): Tool {
+  const t = tools.find(x => x.slug === slug);
+  if (!t) throw new Error(`Tool "${slug}" fehlt in src/data/tools.ts`);
+  return t;
+}

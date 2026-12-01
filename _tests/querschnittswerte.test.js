@@ -1,12 +1,6 @@
-// Querschnittswerte-Tool: Rechenkern (window.__qs.compute) gegen geschlossene Formeln und eine numerische Integration.
-// Start: node _tests/querschnittswerte.test.js   (braucht einmalig "npm install" im Hauptordner)
-const fs = require('fs');
-const path = require('path');
-const { JSDOM } = require('jsdom');
-
-const file = process.argv[2] || path.join(__dirname, '..', 'public', 'tools', 'querschnittswerte', 'index.html');
-const dom = new JSDOM(fs.readFileSync(file, 'utf8'), { runScripts: 'dangerously', url: 'https://josija-nydegger.ch/tools/querschnittswerte/' });
-const { compute, SHAPES } = dom.window.__qs;
+// Querschnittswerte-Tool: Rechenkern (src/lib/tools/querschnittswerte.js) gegen geschlossene Formeln und eine numerische Integration.
+// Start: node _tests/querschnittswerte.test.js
+const { compute, SHAPES } = require('../src/lib/tools/querschnittswerte.js');
 
 let fails = 0;
 const chk = (name, got, exp, tol = 1e-6) => {

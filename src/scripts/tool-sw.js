@@ -1,17 +1,21 @@
-// Service Worker nur für den Einheiten-Umrechner (offline nutzbar, als App installierbar).
-// Er liegt in /tools/einheiten/ und darf darum nur Seiten unter /tools/einheiten/ steuern;
-// die übrige Website bleibt unberührt.
+// Service Worker der Tools (offline nutzbar, als App installierbar). Vorlage für alle Tools:
+// src/pages/tools/[tool]/sw.js.ts setzt __CACHE__ ein und veröffentlicht die Datei als /tools/<slug>/sw.js.
+// Er liegt im Tool-Ordner und darf darum nur Seiten unter /tools/<slug>/ steuern; die übrige Website
+// und die anderen Tools bleiben unberührt.
 //
 // Strategie:
 // - Die Seite selbst zuerst aus dem Netz (immer die neueste Version). Offline oder ohne Antwort
 //   nach 3 Sekunden aus dem Speicher.
 // - Gebündelte Dateien unter /_astro/ (Name mit Prüfsumme, ändern sich nie) zuerst aus dem Speicher.
+//   Beim Speichern der Seite werden ihre /_astro/-Dateien samt den davon importierten Teilen geladen.
 // - Icons, Manifest, Favicons: aus dem Speicher, im Hintergrund aktualisiert.
-// Updates brauchen keine neue Versionsnummer: Jede online geladene Seite ersetzt die gespeicherte,
-// lädt ihre neuen /_astro/-Dateien nach und entfernt die alten. CACHE nur ändern, wenn sich diese Datei
-// grundlegend ändert (alte Speicher werden dann beim Aktivieren gelöscht).
-const CACHE = 'einheiten-v2'; // v2: eigene Icons (kN ⇄ MPa), alte Speicher werden beim Aktivieren gelöscht
-const SCOPE = new URL('./', self.location.href).pathname; // /tools/einheiten/
+// Updates brauchen keine Versionsnummer: Jede online geladene Seite ersetzt die gespeicherte, lädt ihre
+// neuen /_astro/-Dateien nach und entfernt die alten. Der Name des Speichers enthält eine Prüfsumme dieser
+// Vorlage, des Manifests und der Icons; ändert sich etwas davon, ersetzt der Browser den Service Worker
+// und löscht beim Aktivieren die alten Speicher dieses Tools.
+const CACHE = '__CACHE__';
+const PREFIX = CACHE.slice(0, CACHE.lastIndexOf('-') + 1); // "<slug>-"
+const SCOPE = new URL('./', self.location.href).pathname; // /tools/<slug>/
 const STATIC = [
   SCOPE + 'manifest.webmanifest',
   SCOPE + 'icons/icon-192.png',
@@ -26,21 +30,34 @@ const STATIC = [
 const TIMEOUT = 3000;
 
 /** Dateien unter /_astro/, die eine Seite einbindet */
-const astroAssets = html => [...new Set([...html.matchAll(/(?:src|href)="(\/_astro\/[^"]+)"/g)].map(m => m[1]))];
+const pageAssets = html => [...html.matchAll(/(?:src|href)="(\/_astro\/[^"]+)"/g)].map(m => m[1]);
+/** Teile, die ein gebündeltes Skript selbst importiert (import … from "./x.js", import("./x.js")) */
+const jsImports = js => [...js.matchAll(/(?:from|import)\s*\(?\s*["']\.\/([^"']+\.js)["']/g)].map(m => '/_astro/' + m[1]);
 
 /** Seite speichern, ihre /_astro/-Dateien nachladen und nicht mehr gebrauchte entfernen */
 async function remember(res) {
   const cache = await caches.open(CACHE);
   const html = await res.clone().text();
   await cache.put(SCOPE, res);
-  const assets = astroAssets(html);
+  const todo = [...new Set(pageAssets(html))];
+  const assets = new Set();
+  while (todo.length) {
+    const a = todo.pop();
+    if (assets.has(a)) continue;
+    assets.add(a);
+    let hit = await cache.match(a);
+    if (!hit) {
+      const r = await fetch(a);
+      if (!r.ok) throw new Error('Nicht geladen: ' + a);
+      await cache.put(a, r.clone());
+      hit = r;
+    }
+    if (a.endsWith('.js')) todo.push(...jsImports(await hit.text()));
+  }
   for (const req of await cache.keys()) {
     const path = new URL(req.url).pathname;
-    if (path.startsWith('/_astro/') && !assets.includes(path)) await cache.delete(req);
+    if (path.startsWith('/_astro/') && !assets.has(path)) await cache.delete(req);
   }
-  await Promise.all(assets.map(async a => {
-    if (!(await cache.match(a))) await cache.add(a);
-  }));
 }
 
 self.addEventListener('install', event => {
@@ -57,7 +74,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith('einheiten-') && key !== CACHE) await caches.delete(key);
+      if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -79,7 +96,7 @@ self.addEventListener('fetch', event => {
         const res = await Promise.race([network, timeout]);
         if (res) return res;
       } catch (e) { /* offline */ }
-      const cached = await caches.match(SCOPE);
+      const cached = await caches.match(SCOPE, { cacheName: CACHE });
       return cached || network;
     })());
     return;
@@ -88,7 +105,7 @@ self.addEventListener('fetch', event => {
   // Gebündelte Dateien: unveränderlich, Speicher zuerst
   if (url.pathname.startsWith('/_astro/')) {
     event.respondWith((async () => {
-      const cached = await caches.match(req);
+      const cached = await caches.match(req, { cacheName: CACHE });
       if (cached) return cached;
       const res = await fetch(req);
       if (res.ok) {
@@ -107,6 +124,6 @@ self.addEventListener('fetch', event => {
       return res;
     });
     event.waitUntil(network.catch(() => {}));
-    event.respondWith((async () => (await caches.match(url.pathname)) || network)());
+    event.respondWith((async () => (await caches.match(url.pathname, { cacheName: CACHE })) || network)());
   }
 });

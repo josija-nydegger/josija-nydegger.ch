@@ -1,0 +1,152 @@
+---
+// Lastkombinationen (SIA 260), /tools/lastkombinationen/. Layout, Kopf, Fusszeile und App (PWA): src/layouts/Tool.astro.
+// Rechenkern ohne DOM: src/lib/tools/lastkombinationen.js (getestet in _tests/), Oberfläche: src/scripts/tools/lastkombinationen.js.
+import Tool from '../../../layouts/Tool.astro';
+import '../../../styles/tool.css';
+import '../../../styles/tool-form.css';
+---
+<Tool slug="lastkombinationen" description="Lastkombinationen nach SIA 260:2013: Grundkombination für die Tragsicherheit (Typ 2) sowie seltene, häufige und quasi-ständige Lastfälle für die Gebrauchstauglichkeit, mit ψ-Werten nach Anhang A und Rechenweg.">
+  <h1>Lastkombinationen</h1>
+  <p class="lead">Lastkombinationen nach SIA 260:2013 für die Tragsicherheit (Typ 2) und die Gebrauchstauglichkeit von Gebäuden. Aus ständigen und veränderlichen Einwirkungen entsteht die massgebende Bemessungslast q<sub>d</sub>. Werte in kN/m², kN/m oder kN.</p>
+
+  <section id="inputs">
+    <div class="group">Einwirkungen</div>
+    <div class="actions scroll">
+      <table>
+        <thead><tr><th>Name</th><th title="G ständig, Q veränderlich">Art</th><th>Wert</th><th>Einheit</th><th>Typ (ψ-Werte)</th><th title="günstig wirkend">günstig</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="row-actions">
+      <button class="btn" type="button" id="add-g">+ Ständige Einwirkung</button>
+      <button class="btn" type="button" id="add-q">+ Veränderliche Einwirkung</button>
+    </div>
+    <p class="quick" id="quick" aria-live="polite"></p>
+    <p class="note">Art: G = ständig, Q = veränderlich. Werte als charakteristische Werte (G<sub>k</sub>, Q<sub>k</sub>) eingeben, immer positiv. «Günstig» heisst: Die Einwirkung wirkt der massgebenden Richtung entgegen (z. B. Eigengewicht gegen Abheben durch Windsog). Günstige ständige Einwirkungen werden mit γ<sub>G,inf</sub> abgezogen, günstige veränderliche nicht angesetzt.</p>
+
+    <div id="snow-wrap">
+      <div class="group">Schneelast (SIA 261)</div>
+      <label class="check"><input type="checkbox" id="snow-calc"><span>Schneelast auf dem Dach berechnen (q<sub>k</sub> = μ<sub>1</sub>·C<sub>e</sub>·C<sub>T</sub>·s<sub>k</sub>)</span></label>
+      <div class="grid" style="margin-top:10px">
+        <label><span class="lbl">Bezugshöhe <span class="sym">h<sub>0</sub></span></span><span class="inp"><input id="h0" type="number" step="any" inputmode="decimal" min="0"><span>m</span></span></label>
+        <label data-snow><span class="lbl">Dachneigung <span class="sym">α</span></span><span class="inp"><input id="s-alpha" type="number" step="any" inputmode="decimal" min="0"><span>°</span></span></label>
+        <label data-snow><span class="lbl">Windexposition <span class="sym">C<sub>e</sub></span></span><select id="s-ce">
+          <option value="1">1.0 normal</option>
+          <option value="0.8">0.8 stark ausgesetzt</option>
+          <option value="1.2">1.2 geschützt</option>
+        </select></label>
+        <label data-snow><span class="lbl">Thermischer Beiwert <span class="sym">C<sub>T</sub></span></span><span class="inp"><input id="s-ct" type="number" step="any" inputmode="decimal" min="0"><span>–</span></span></label>
+        <label data-snow><span class="lbl">Dachlänge (optional)</span><span class="inp"><input id="s-lr" type="number" step="any" inputmode="decimal" min="0" placeholder="–"><span>m</span></span></label>
+        <label data-snow><span class="lbl">Dachbreite (optional)</span><span class="inp"><input id="s-br" type="number" step="any" inputmode="decimal" min="0" placeholder="–"><span>m</span></span></label>
+      </div>
+      <label class="check" data-snow style="margin-top:10px"><input type="checkbox" id="s-stop"><span>Schneefänger oder Brüstung am unteren Dachrand (μ<sub>1</sub> = 0.8, SIA 261 5.3.4)</span></label>
+      <p class="note">h<sub>0</sub> = Meereshöhe + Zuschlag nach der Karte in SIA 261, Anhang D; nicht anwendbar für Bauwerke über 2000 m ü. M. (5.1.4). h<sub>0</sub> bestimmt die ψ-Werte des Schnees und, falls berechnet, s<sub>k</sub>. Dachlänge und -breite braucht es nur für quasi-horizontale Dächer (α &lt; 10°) über 20 × 20 m (Figur 4). Berechnet wird Lastmodell 1 (gleichmässige Ablagerung); der Wert ersetzt die Eingabe in allen Schnee-Zeilen (Einheit kN/m²).</p>
+    </div>
+
+    <div class="group">Weitere Angaben</div>
+    <div class="grid">
+      <label><span class="lbl">Lasteinzugsbreite <span class="sym">b<sub>e</sub></span></span><span class="inp"><input id="be" type="number" step="any" inputmode="decimal" min="0" placeholder="–"><span>m</span></span></label>
+      <label><span class="lbl">Spannweite <span class="sym">l</span> (Balken-Tool)</span><span class="inp"><input id="L" type="number" step="any" inputmode="decimal" min="0"><span>m</span></span></label>
+      <label><span class="lbl">Nachweis</span><select id="show">
+        <option value="both">beide</option>
+        <option value="uls">Tragsicherheit</option>
+        <option value="sls">Gebrauchstauglichkeit</option>
+      </select></label>
+    </div>
+    <p class="note">Begehbare Dächer zählen zu den Kategorien A bis G (SIA 261, Tabelle 8, Fussnote 5). Mit b<sub>e</sub> werden Flächenlasten in kN/m² zu Linienlasten in kN/m (q = b<sub>e</sub>·q<sub>Fläche</sub>). Die Spannweite l braucht es nur für die Übergabe ans Balken-Tool.</p>
+  </section>
+  <div class="error" id="error" hidden></div>
+
+  <h2>Ergebnis</h2>
+  <div class="main-result" id="main-result"></div>
+  <h3>Kennwerte</h3>
+  <table class="results" id="results"></table>
+  <div class="tools">
+    <a class="btn" id="to-beam" href="/tools/balken/">Ins Balken-Tool übernehmen</a>
+  </div>
+  <p class="note" id="beam-note"></p>
+
+  <section id="uls-wrap">
+    <h2>Tragsicherheit, Grundkombination (Typ 2)</h2>
+    <div class="combos scroll" id="uls"></div>
+  </section>
+  <section id="sls-wrap">
+    <h2>Gebrauchstauglichkeit</h2>
+    <h3>Seltene Lastfälle (charakteristisch)</h3>
+    <div class="combos scroll" id="sls-sel"></div>
+    <h3>Häufige Lastfälle</h3>
+    <div class="combos scroll" id="sls-hf"></div>
+    <h3>Quasi-ständige Lastfälle</h3>
+    <div class="combos scroll" id="sls-qs"></div>
+  </section>
+
+  <details class="steps" id="steps-wrap">
+    <summary>Rechenweg</summary>
+    <div id="steps"></div>
+  </details>
+
+  <div class="tools">
+    <button class="btn" type="button" id="reset">Zurücksetzen</button>
+  </div>
+  <p class="note" id="link-note">Die Eingaben stehen in der Adresszeile. Ein kopierter Link öffnet den Rechner mit denselben Werten.</p>
+
+  <h2>Annahmen und Grenzen</h2>
+  <ul class="list">
+    <li><strong>Andauernde und vorübergehende Bemessungssituationen</strong> (SIA 260, 4.4.3.4 und 4.4.4.4), Gebäude nach Anhang A.</li>
+    <li><strong>Tragsicherheit Typ 2</strong> (Tragwiderstand, STR) mit Gleichung (16): E<sub>d</sub> = E&#123;γ<sub>G</sub>·G<sub>k</sub>, γ<sub>Q1</sub>·Q<sub>k1</sub>, ψ<sub>0i</sub>·Q<sub>ki</sub>&#125;. Jede veränderliche Einwirkung wird der Reihe nach Leiteinwirkung, die übrigen sind Begleiteinwirkungen; der grösste Wert ist massgebend. Begleiteinwirkungen gehen nach Gl. (16) mit ψ<sub>0</sub>·Q<sub>k</sub> ein, <strong>ohne</strong> Lastbeiwert γ<sub>Q</sub> (anders als SN EN 1990). Nach 4.2.6 genügt es in der Regel, eine einzige veränderliche Begleiteinwirkung zu berücksichtigen; das Tool setzt alle übrigen an und liegt damit auf der sicheren Seite.</li>
+    <li><strong>Gebrauchstauglichkeit</strong> mit γ<sub>F</sub> = 1.0 (4.4.4.3): seltene (Gl. 20), häufige (Gl. 21) und quasi-ständige Lastfälle (Gl. 22). «Charakteristisch» im Sinne der Eurocodes entspricht hier den seltenen Lastfällen.</li>
+    <li><strong>Lasten als Summe</strong>: Das Tool addiert die Einwirkungen zu einer einzigen Last. Das stimmt, wenn alle Einwirkungen gleich verteilt sind und dieselbe Auswirkung haben (z. B. Flächenlasten auf dieselbe Decke). Ungünstigste Laststellungen (z. B. feldweise Nutzlast) und unterschiedliche Lastbilder sind nicht erfasst.</li>
+    <li><strong>Günstig wirkende Einwirkungen</strong>: ständige mit γ<sub>G,inf</sub> und negativem Vorzeichen (4.4.2.6), veränderliche werden nicht angesetzt. Nach Fussnote 1 zu Tabelle 1 wird eine ständige Einwirkung als Ganzes entweder mit γ<sub>G,sup</sub> oder mit γ<sub>G,inf</sub> multipliziert; das Tool übernimmt die Einteilung pro Zeile, wie eingegeben.</li>
+    <li><strong>Schnee</strong>: ψ<sub>0</sub> = 1 − 60/h<sub>0</sub>, ψ<sub>1</sub> = 1 − 250/h<sub>0</sub>, ψ<sub>2</sub> = 1 − 1000/h<sub>0</sub> (Tabelle 2). Negative Werte (tiefe Lagen) setzt das Tool auf 0. Die Schneelast auf dem Dach kann das Tool nach SIA 261, 5.2 berechnen: q<sub>k</sub> = μ<sub>1</sub>·C<sub>e</sub>·C<sub>T</sub>·s<sub>k</sub> (Gl. 9) mit s<sub>k</sub> = [1 + (h<sub>0</sub>/350)²]·0.4 kN/m² ≥ 0.9 kN/m² (Gl. 10); μ<sub>1</sub> nach Figur 2 (0.8 bis 30°, linear auf 0 bei 60°), 5.3.4 (Schneefänger, Brüstung: 0.8) und Figur 4 (quasi-horizontale Dächer über 20 × 20 m: bis 1.0). Nur Lastmodell 1 (gleichmässige Ablagerung) für Pult- und Satteldächer. Nicht enthalten: Lastmodell 2 (Windverfrachtung), Shed- und Tonnendächer (μ<sub>2</sub>, μ<sub>3</sub>), Höhensprünge (Figur 5), Schneeüberhang (5.3.7), Schneeräumung auf begehbaren Dächern (5.1.5) und Bauwerke über 2000 m ü. M. (5.1.4).</li>
+    <li>Charakteristische Werte der Einwirkungen nach SIA 261 selbst festlegen; das Tool enthält keine Lastwerte.</li>
+    <li><strong>Nicht enthalten</strong>: aussergewöhnliche Bemessungssituationen (Anprall, Brand, Erdbeben, Gl. 17), Lagesicherheit (Typ 1, EQU), Baugrund (Typ 3, GEO) und Einwirkungen aus dem Baugrund (Erd- und Wasserdruck), Ermüdung (Typ 4), Vorspannung, Brücken (Anhänge B bis F), Strassen- und Bahnverkehrslasten.</li>
+  </ul>
+  <p class="note">Grundlagen: SIA 260:2013 Grundlagen der Projektierung von Tragwerken, Ziffern 4.4.2.6, 4.4.3.4, 4.4.4.3, 4.4.4.4, Tabelle 1 (Lastbeiwerte) und Anhang A, Tabelle 2 (Reduktionsbeiwerte für Gebäude); SIA 261:2020, 5.1 bis 5.3, Figuren 2 und 4, Anhang D (Schneelast, Bezugshöhe h<sub>0</sub>). Massgebend ist immer der Normtext.</p>
+  <p class="note">Geprüfte Testfälle (von Hand nachgerechnet): nur ständige Lasten, eine Nutzlast, zwei veränderliche Einwirkungen mit massgebender kleinerer Einwirkung (Wind 3.0 vor Lagerlast 5.0 wegen ψ<sub>0</sub> = 1.0 der Lagerlast), günstig wirkendes Eigengewicht gegen Windsog, Schnee nach Höhenlage, Schneelast auf dem Dach (s<sub>k</sub> mit Mindestwert, μ<sub>1</sub> nach Neigung, mit Schneefänger und nach Figur 4, C<sub>e</sub>), Umrechnung mit der Lasteinzugsbreite und ungültige Eingaben.</p>
+</Tool>
+
+<style is:global>
+/* Nur was dieses Tool zusätzlich braucht; Grundlage: src/styles/tool.css und tool-form.css */
+#snow-wrap > .group { margin-top: 22px; }
+.grid > label { display: flex; flex-direction: column; }
+.grid > label > .lbl { flex: 1; }
+select, .txt { width: 100%; margin-top: 4px; height: 36px; font: inherit; font-size: 14px; padding: 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); color: var(--text); }
+.txt { padding: 0 9px; }
+select:focus, .txt:focus { outline: none; border-color: var(--accent); }
+select:disabled { background: var(--tag-bg); color: var(--muted); }
+.actions table { min-width: 620px; font-size: 14px; }
+.actions th { padding: 4px; }
+.actions td { padding: 4px; border-bottom: none; vertical-align: middle; }
+.actions td select, .actions td .txt, .actions td .inp { margin-top: 0; }
+.actions td.c-art select { width: 66px; }
+.actions td.c-val .inp { width: 80px; }
+.actions td.c-unit select { width: 86px; }
+.actions td.c-type select { width: 170px; }
+.actions input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--text); margin: 0 auto; display: block; }
+label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text); }
+label.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--text); flex: none; }
+label[hidden], .grid > label[hidden] { display: none; }
+.actions td.c-val input:disabled { color: var(--muted); }
+.quick { margin: 14px 0 0; padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 14px; color: var(--muted); }
+.quick b { color: var(--text); font-size: 17px; font-weight: 600; }
+.combos table { font-size: 14px; }
+.combos td.f { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.combos tr.gov td { font-weight: 600; }
+.combos tr.gov td.f { color: var(--text); font-weight: 400; }
+.combos .mark { color: var(--ok); font-size: 12px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 560px) {
+  .results td, .combos td { padding: 7px 4px; }
+}
+.formula .c { color: var(--muted); }
+.btn { text-decoration:none; display:inline-block; }
+.btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
+.btn-x { padding: 2px 10px; }
+@media print {
+  .btn-x { display: none !important; }
+  .actions table { min-width: 0; }
+}
+</style>
+
+<script>
+import '../../../scripts/tools/lastkombinationen.js';
+</script>

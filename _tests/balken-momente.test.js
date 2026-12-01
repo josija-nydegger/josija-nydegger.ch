@@ -1,10 +1,6 @@
 // Balken-Tool: Stützmomente, Feldmomente und Auflagerkräfte gegen Tabellenwerte und eine unabhängige FE-Rechnung.
-// Start: node _tests/balken-momente.test.js   (optional Pfad zur HTML-Datei als Argument)
-const fs=require('fs');
-const path=require('path');
-const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','public','tools','balken','index.html'),'utf8');
-const code=html.slice(html.indexOf('/*CALC-START*/'),html.indexOf('/*CALC-END*/'));
-const solve=new Function(code+';return solve;')();
+// Start: node _tests/balken-momente.test.js   (Rechenkern src/lib/tools/balken.js)
+const { solve } = require('../src/lib/tools/balken.js');
 let fails=0;
 const chk=(name,got,exp,tol=1e-6)=>{const ok=Math.abs(got-exp)<=tol*Math.max(1,Math.abs(exp));if(!ok)fails++;console.log((ok?'OK  ':'FAIL')+' '+name+': '+got.toFixed(5)+' (soll '+exp.toFixed(5)+')');};
 

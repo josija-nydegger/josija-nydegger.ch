@@ -25,7 +25,7 @@ Formeln in Blogbeiträgen (LaTeX mit `$…$` und `$$…$$`) setzt [KaTeX](https:
 | `src/layouts/`, `src/components/` | Gemeinsames Layout, Blog-Layout, Menü, Link-Vorschau, strukturierte Daten |
 | `src/data/` | Grundeinstellungen, feste Texte in beiden Sprachen, Liste der Tools |
 | `src/styles/style.css` | Gesamtes Design inkl. Dark Mode und Druckansicht |
-| `public/tools/` | Web-Tools (eigenständige Seiten) |
+| `src/pages/tools/` | Web-Tools (Astro-Seiten mit gemeinsamem Layout `src/layouts/Tool.astro`, je als App installierbar); Symbole in `public/tools/<name>/icons/` |
 | `public/arbeiten/` | PDFs der Arbeiten |
 | `public/images/` | Profilbild, Link-Vorschau, Projekt-Icons, Blogbilder |
 | `_tests/` | Tests für Tools und Website (`npm test`) |

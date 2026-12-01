@@ -1,13 +1,7 @@
-// Biegebemessung-Tool: Rechenkern (window.__bb.compute) gegen Handrechnungen, SIA 262:2025 Tabelle 8
+// Biegebemessung-Tool: Rechenkern (src/lib/tools/biegebemessung.js) gegen Handrechnungen, SIA 262:2025 Tabelle 8
 // und eine unabhängige Faserintegration (Rechteckblock und Parabel-Rechteck-Diagramm).
-// Start: node _tests/biegebemessung.test.js   (braucht einmalig "npm install" im Hauptordner)
-const fs = require('fs');
-const path = require('path');
-const { JSDOM } = require('jsdom');
-
-const file = process.argv[2] || path.join(__dirname, '..', 'public', 'tools', 'biegebemessung', 'index.html');
-const dom = new JSDOM(fs.readFileSync(file, 'utf8'), { runScripts: 'dangerously', url: 'https://josija-nydegger.ch/tools/biegebemessung/' });
-const { compute, DEFAULTS, CONC } = dom.window.__bb;
+// Start: node _tests/biegebemessung.test.js
+const { compute, DEFAULTS, CONC } = require('../src/lib/tools/biegebemessung.js');
 
 let fails = 0;
 const chk = (name, got, exp, tol = 1e-6) => {

@@ -1,0 +1,128 @@
+/* Gemeinsames Design aller Tools unter /tools/ (Rahmen): Farben, Grundlayout, Kopfzeile, Überschriften,
+   Rechenweg, Buttons, Tabellen, Fusszeile und Druck. Eingebunden von src/layouts/Tool.astro, gebündelt
+   unter /_astro/. Farben und Typografie wie src/styles/style.css der Website.
+   Eingabefelder, Ergebnisblock und Zeichnung: src/styles/tool-form.css (pro Tool importiert).
+   Eigene Regeln eines Tools stehen in seiner Seite (<style is:global>) und kommen nach diesen Regeln. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #fcfcfb;
+  --text: #1a1a1a;
+  --muted: #6b6a66;
+  --border: #e7e6e2;
+  --accent: #1a1a1a;
+  --tag-bg: #f1f0ed;
+  --ok: #2e7d4f;
+  --error-bg: #fbeceb;
+  --error-fg: #8a1f11;
+  --field: #ffffff;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151515; --text: #e5e3de; --muted: #9e9c97; --border: #2b2b2a; --accent: #e5e3de; --tag-bg: #222221;
+    --ok: #6fd39a; --error-bg: #3a1d1a; --error-fg: #ffb4a8; --field: #1b1b1a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151515; --text: #e5e3de; --muted: #9e9c97; --border: #2b2b2a; --accent: #e5e3de; --tag-bg: #222221;
+  --ok: #6fd39a; --error-bg: #3a1d1a; --error-fg: #ffb4a8; --field: #1b1b1a;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+/* ---------- Grundlayout wie Website ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+}
+main { max-width: 680px; margin: 0 auto; padding: 56px 20px 40px; }
+a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
+a:hover { text-decoration-color: var(--accent); }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 16px; margin: 44px 0 16px; }
+p { margin: 0 0 14px; }
+.lead { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+sub, sup { font-size: 0.72em; line-height: 0; }
+
+/* ---------- Kopfzeile: ← Tools und "URL kopieren" (in der installierten App gibt es keine Adresszeile) ---------- */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; }
+.back { display: inline-block; margin-bottom: 28px; color: var(--muted); text-decoration: none; font-size: 14px; }
+.back:hover { color: var(--text); }
+.top .back { margin-bottom: 0; }
+.link-btn {
+  font: inherit; font-size: 13px; line-height: 1.5; padding: 2px 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer;
+}
+.link-btn:hover { color: var(--text); border-color: var(--text); }
+.link-btn[hidden] { display: none; }
+
+/* ---------- Hinweise und Fehlermeldungen ---------- */
+.note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.error {
+  background: var(--error-bg); color: var(--error-fg);
+  padding: 10px 12px; border-radius: 8px; margin: 16px 0 0; font-size: 14px;
+}
+
+/* ---------- Tabellen ---------- */
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: baseline; }
+th { font-weight: 600; font-size: 13px; color: var(--muted); }
+.results tr:first-child td { border-top: 1px solid var(--border); }
+
+/* ---------- Rechenweg (Formeln wie Codeblöcke der Website) ---------- */
+details { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 14px; }
+summary { cursor: pointer; font-weight: 600; }
+.formula {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+  background: var(--tag-bg); padding: 14px; border-radius: 8px; line-height: 1.8; overflow-x: auto;
+}
+
+/* ---------- Buttons wie .button der Website ---------- */
+.btn {
+  font: inherit; font-size: 14px; line-height: 1.5; padding: 6px 16px; border-radius: 999px;
+  border: 1px solid var(--border); background: none; color: var(--accent); cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.tools { display: flex; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
+
+ul.list { margin: 0 0 14px; padding-left: 20px; font-size: 13px; color: var(--muted); }
+ul.list li { margin: 2px 0; }
+
+/* ---------- Fusszeile wie Website ---------- */
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+footer p { margin: 0 0 8px; }
+footer a { color: var(--muted); }
+footer a:hover { color: var(--text); }
+.foot-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.foot-row p { margin: 0; }
+.theme { display: flex; gap: 2px; }
+.theme[hidden] { display: none; }
+.theme button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.theme button:hover { color: var(--text); }
+.theme button[aria-pressed="true"] { background: var(--tag-bg); color: var(--text); }
+.theme svg { width: 16px; height: 16px; }
+
+/* ---------- Druck / PDF: immer hell, ohne Bedienelemente, Rechenweg offen (Skript im Layout) ---------- */
+@media print {
+  :root:root:root {
+    color-scheme: light;
+    --bg: #ffffff; --text: #1a1a1a; --muted: #555555; --border: #dddddd; --accent: #1a1a1a; --tag-bg: #f1f0ed;
+    --ok: #2e7d4f; --field: #ffffff;
+  }
+  body { font-size: 10.5pt; line-height: 1.45; }
+  main { max-width: none; padding: 0; }
+  .back, .link-btn, .tools, .theme, #link-note { display: none !important; }
+  table, .formula { break-inside: avoid; }
+  a { text-decoration: none; }
+}

@@ -12,7 +12,7 @@ const { JSDOM } = require('jsdom');
 const siteEmailB64 = fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'site.ts'), 'utf8').match(/emailB64: '([^']+)'/)[1];
 
 const ROOT = path.join(__dirname, '..');
-// Besucherstatistik, gleiche Zeile wie src/components/Umami.astro und in den Tools unter public/tools/
+// Besucherstatistik, gleiche Zeile wie src/components/Umami.astro (Website und Tools)
 const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website-id="a01c13a5-a222-435b-afdf-eaf312d81a40" data-domains="josija-nydegger.ch" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true"></script>';
 const ASTRO = path.join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
 
@@ -144,36 +144,62 @@ try {
   ok('robots.txt verweist auf Sitemap', a.has('robots.txt') && a.read('robots.txt').trim() === 'Sitemap: https://josija-nydegger.ch/sitemap.xml');
   ok('Kein KaTeX-Stylesheet ohne Formeln', !generated.some(p => a.read(p).includes('katex.min.css')));
 
-  // 7. Einheiten-Umrechner als App (PWA): nur dieses Tool, die übrige Website bleibt unberührt
-  const EH = 'tools/einheiten/';
-  ok('Einheiten: Seite gebaut', a.has(EH + 'index.html'));
-  ok('Einheiten: in der Sitemap', locsA.includes('https://josija-nydegger.ch/' + EH));
-  ok('Einheiten: in der Tool-Liste', a.read('tools/index.html').includes('href="/' + EH + '"'));
-  const man = JSON.parse(a.read(EH + 'manifest.webmanifest'));
-  ok('Einheiten: Manifest scope und start_url auf das Tool', man.scope === '/' + EH && man.start_url === '/' + EH && man.id === '/' + EH, JSON.stringify([man.scope, man.start_url, man.id]));
-  ok('Einheiten: Manifest Name und standalone', man.name === 'Einheiten' && man.display === 'standalone');
-  for (const icon of man.icons) ok('Einheiten: Icon vorhanden ' + icon.src, icon.src.startsWith('/' + EH) && a.has(icon.src.slice(1)));
-  for (const [size, purpose] of [['192x192', 'any'], ['512x512', 'any'], ['192x192', 'maskable'], ['512x512', 'maskable']])
-    ok(`Einheiten: Icon ${size} ${purpose}`, man.icons.some(i => i.sizes === size && i.purpose === purpose));
-  ok('Einheiten: Service Worker im Tool-Ordner', a.has(EH + 'sw.js'));
+  // 7. Jedes Tool ist eine App (PWA) mit gemeinsamem Layout: Manifest, Icons und Service Worker im Tool-Ordner,
+  //    die übrige Website bleibt ohne Manifest und Service Worker
+  const toolsTs = fs.readFileSync(path.join(ROOT, 'src', 'data', 'tools.ts'), 'utf8');
+  const TOOLS = [...toolsTs.matchAll(/slug: '([a-z0-9-]+)'/g)].map(m => m[1]);
+  ok('Tools in src/data/tools.ts gefunden', TOOLS.length >= 5, TOOLS.join(' '));
   ok('Kein Service Worker und kein Manifest im Hauptordner', !builtA.some(p => /^(sw|service-worker|registerSW)\.js$|^manifest\.(webmanifest|json)$/.test(p)));
-  const ehHtml = a.read(EH + 'index.html');
-  ok('Einheiten: Manifest eingebunden', ehHtml.includes('<link rel="manifest" href="/' + EH + 'manifest.webmanifest">'));
-  // Skripte, die jede Seite hat (Vorladen von Links, astro.config.mjs), zählen nicht als eigenes Skript des Tools
+  const swTemplate = fs.readFileSync(path.join(ROOT, 'src', 'scripts', 'tool-sw.js'), 'utf8');
+  const toolPageTs = fs.readFileSync(path.join(ROOT, 'src', 'scripts', 'tool-page.ts'), 'utf8');
+  ok('Service Worker wird mit dem Scope des Tools registriert', /register\(scope \+ 'sw\.js', \{ scope \}\)/.test(toolPageTs) && toolPageTs.includes("const scope = '/tools/' + slug + '/';"));
+  const caches = new Set();
+  for (const t of TOOLS) {
+    const dir = 'tools/' + t + '/';
+    const html = a.has(dir + 'index.html') ? a.read(dir + 'index.html') : '';
+    ok(`Tool ${t}: Seite gebaut`, html.length > 0);
+    ok(`Tool ${t}: kein Rest der früheren Einzeldatei in public/`, !fs.existsSync(path.join(ROOT, 'public', dir, 'index.html')));
+    ok(`Tool ${t}: in der Sitemap`, locsA.includes('https://josija-nydegger.ch/' + dir));
+    ok(`Tool ${t}: in der Tool-Liste`, a.read('tools/index.html').includes('href="/' + dir + '"') && a.read('en/tools/index.html').includes('href="/' + dir + '"'));
+    ok(`Tool ${t}: gemeinsames Layout (data-tool)`, html.includes(`<html lang="de-CH" data-tool="${t}">`));
+    ok(`Tool ${t}: Hinweis in der Fusszeile`, html.includes('Hilfsmittel für Studium und Vordimensionierung. Es ersetzt keine Prüfung durch eine fachkundige Person.'));
+    // Gemeinsames Design zuerst, damit die eigenen Regeln des Tools gewinnen (Astro setzt Layout-CSS sonst ans Ende)
+    let css = '';
+    for (const m of html.matchAll(/<link rel="stylesheet" href="(\/_astro\/[^"]+)">|<style>([\s\S]*?)<\/style>/g)) css += m[1] ? a.read(m[1].slice(1)) : m[2];
+    ok(`Tool ${t}: Design aus src/styles/tool.css zuerst`, css.startsWith(':root{color-scheme:light dark') && /footer\{/.test(css), css.slice(0, 60));
+    // Manifest
+    const man = a.has(dir + 'manifest.webmanifest') ? JSON.parse(a.read(dir + 'manifest.webmanifest')) : {};
+    ok(`Tool ${t}: Manifest eingebunden`, html.includes(`<link rel="manifest" href="/${dir}manifest.webmanifest">`));
+    ok(`Tool ${t}: Manifest scope, start_url und id auf das Tool`, man.scope === '/' + dir && man.start_url === '/' + dir && man.id === '/' + dir, JSON.stringify([man.scope, man.start_url, man.id]));
+    ok(`Tool ${t}: Manifest Name, Kurzname (wie Home-Bildschirm) und standalone`, man.name && man.short_name && man.short_name.length <= 12 && man.display === 'standalone' && html.includes(`<meta name="apple-mobile-web-app-title" content="${man.short_name}">`));
+    for (const icon of man.icons || []) ok(`Tool ${t}: Icon vorhanden ${icon.src}`, icon.src.startsWith('/' + dir) && a.has(icon.src.slice(1)));
+    for (const [size, purpose] of [['192x192', 'any'], ['512x512', 'any'], ['192x192', 'maskable'], ['512x512', 'maskable']])
+      ok(`Tool ${t}: Icon ${size} ${purpose}`, (man.icons || []).some(i => i.sizes === size && i.purpose === purpose));
+    // Service Worker
+    const sw = a.has(dir + 'sw.js') ? a.read(dir + 'sw.js') : '';
+    const cache = (sw.match(/const CACHE = '([^']+)';/) || [])[1] || '';
+    ok(`Tool ${t}: Service Worker im Tool-Ordner aus der Vorlage`, sw === swTemplate.replace("'__CACHE__'", `'${cache}'`));
+    ok(`Tool ${t}: eigener Speichername mit Prüfsumme`, new RegExp('^' + t + '-[0-9a-f]{10}$').test(cache), cache);
+    caches.add(cache);
+    ok(`Tool ${t}: keine externen Skripte ausser der Statistik`, !/<script[^>]+src="https?:/.test(html.replace(UMAMI, '')));
+  }
+  ok('Service Worker: verschiedene Speicher pro Tool', caches.size === TOOLS.length);
+  ok('Service Worker speichert das eigene Symbol', swTemplate.includes("SCOPE + 'icons/apple-touch-icon.png'"));
+  ok('Service Worker fängt keine fremden Adressen ab (Statistik)', swTemplate.includes('if (url.origin !== self.location.origin) return;'));
+  ok('Service Worker löscht nur alte Speicher des eigenen Tools', swTemplate.includes('key.startsWith(PREFIX) && key !== CACHE'));
+  // Skripte, die jede Seite hat (Vorladen von Links, astro.config.mjs), zählen nicht als eigenes Skript eines Tools
   const moduleScripts = html => [...html.matchAll(/<script type="module" src="(\/_astro\/[^"]+\.js)"/g)].map(m => m[1]);
   const shared = moduleScripts(a.read('index.html'));
-  const ehScripts = moduleScripts(ehHtml).filter(s => !shared.includes(s));
-  ok('Einheiten: genau ein eigenes Skript unter /_astro/', ehScripts.length === 1, ehScripts.join(' '));
-  const ehJs = ehScripts.map(s => a.read(s.slice(1))).join('');
-  ok('Einheiten: Service Worker mit Scope des Tools registriert', ehJs.includes('/' + EH + 'sw.js') && new RegExp('scope:\\s*["\'`]/' + EH + '["\'`]').test(ehJs));
-  const others = builtA.filter(p => p.endsWith('.html') && p !== EH + 'index.html');
+  // Alles JavaScript einer Seite: eingebettet und gebündelt unter /_astro/
+  const pageJs = p => { const h = a.read(p); return [...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n') + moduleScripts(h).map(s => a.read(s.slice(1))).join('\n'); };
+  const toolPages = TOOLS.map(t => 'tools/' + t + '/index.html');
+  const others = builtA.filter(p => p.endsWith('.html') && !toolPages.includes(p));
   ok('Übrige Seiten ohne Manifest', !others.some(p => /rel="manifest"/.test(a.read(p))), others.filter(p => /rel="manifest"/.test(a.read(p))).join(' '));
-  const withSw = others.filter(p => { const h = a.read(p); return /serviceWorker/.test(h) || ehScripts.some(s => h.includes(s)); });
+  const withSw = others.filter(p => /serviceWorker|data-tool=/.test(a.read(p)));
   ok('Übrige Seiten ohne Service Worker', withSw.length === 0, withSw.join(' '));
-  ok('Einheiten: Tool funktioniert ohne fremde Server (keine externen Skripte ausser der Statistik)', !/<script[^>]+src="https?:/.test(ehHtml.replace(UMAMI, '')));
 
   // 8. Eigenes iOS-Home-Bildschirm-Symbol pro Tool: 180×180, PNG ohne Alphakanal, mit Namen
-  for (const t of ['einheiten', 'querschnittswerte', 'balken', 'biegebemessung', 'lastkombinationen']) {
+  for (const t of TOOLS) {
     const html = a.read('tools/' + t + '/index.html');
     const icon = 'tools/' + t + '/icons/apple-touch-icon.png';
     ok(`Tool ${t}: eigenes apple-touch-icon`, html.includes(`<link rel="apple-touch-icon" href="/${icon}">`) && !html.includes('href="/apple-touch-icon.png"'));
@@ -182,8 +208,6 @@ try {
     ok(`Tool ${t}: Symbol 180×180 PNG ohne Alphakanal`, png.length > 33 && png.readUInt32BE(16) === 180 && png.readUInt32BE(20) === 180 && png[25] === 2);
     ok(`Tool ${t}: SVG-Quelle vorhanden`, a.has('tools/' + t + '/icons/icon.svg'));
   }
-  ok('Einheiten: Service Worker speichert das eigene Symbol', a.read(EH + 'sw.js').includes("SCOPE + 'icons/apple-touch-icon.png'"));
-  ok('Einheiten: Service Worker fängt keine fremden Adressen ab (Statistik)', a.read(EH + 'sw.js').includes('if (url.origin !== self.location.origin) return;'));
 
   // 9. Besucherstatistik (Umami) und Datenschutz: auf allen Seiten und Tools dieselbe Zeile, sonst kein fremdes Skript
   // Ausnahme QR-tool/: unveränderte Kopie des eigenen Repos QR-tool, früher von GitHub Pages unter der Domain ausgeliefert (siehe CLAUDE.md)
@@ -197,11 +221,12 @@ try {
   }
   ok('Google-Bestätigung unverändert ohne Statistik', !a.read(builtA.find(p => /^google[0-9a-f]+\.html$/.test(p))).includes('umami'));
   ok('Statistik: ohne ? und # der Adresse (Eingaben der Tools), nur auf der eigenen Domain', ['data-exclude-hash="true"', 'data-exclude-search="true"', 'data-domains="josija-nydegger.ch"'].every(x => UMAMI.includes(x)));
-  for (const t of ['einheiten', 'querschnittswerte', 'balken', 'biegebemessung', 'lastkombinationen'])
+  for (const t of TOOLS)
     ok(`Tool ${t}: Event "URL kopieren"`, a.read('tools/' + t + '/index.html').includes(`id="copy-url" data-umami-event="URL kopieren" data-umami-event-tool="${t}"`));
   ok('Event: PDF-Downloads', a.read('index.html').includes('window.umami.track("PDF-Download"'));
   ok('Event: Lebenslauf als PDF', ['cv.html', 'en/cv.html'].every(p => a.read(p).includes('data-umami-event="Lebenslauf als PDF"')));
-  ok('Event: Übergabe ans Balken-Tool', a.read('tools/lastkombinationen/index.html').includes('window.umami.track("Ins Balken-Tool übernommen")'));
+  ok('Event: Übergabe ans Balken-Tool', pageJs('tools/lastkombinationen/index.html').includes('Ins Balken-Tool übernommen'));
+  ok('Event: App installiert (alle Tools)', toolPages.every(p => pageJs(p).includes('App installiert')));
   ok('Datenschutz: E-Mail kodiert eingebunden', ['datenschutz.html', 'en/privacy.html'].every(p => a.read(p).includes('<a class="email"></a>')));
   // Ladezeit: Design mit Prüfsumme unter /_astro/, frühere Adresse /style.css bleibt, Cache-Regeln, Vorladen
   const basePages = pages.filter(p => !p.startsWith('tools/') || p === 'tools/index.html');

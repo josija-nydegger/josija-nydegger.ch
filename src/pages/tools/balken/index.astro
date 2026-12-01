@@ -1,0 +1,199 @@
+---
+// Balken mit Auskragung, /tools/balken/. Layout, Kopf, Fusszeile und App (PWA): src/layouts/Tool.astro.
+// Rechenkern ohne DOM: src/lib/tools/balken.js (getestet in _tests/), Oberfläche: src/scripts/tools/balken.js.
+import Tool from '../../../layouts/Tool.astro';
+import '../../../styles/tool.css';
+---
+<Tool slug="balken" description="Querkraft, Biegemoment, Durchbiegung und Auflagerkräfte für Einfeld- und Durchlaufträger mit Kragarmen, Punkt- und Linienlasten, mit Rechenweg.">
+  <div class="intro">
+    <h1>Balken mit Auskragung</h1>
+    <p class="lead">Querkraft, Biegemoment, Durchbiegung und Auflagerkräfte für Einfeld- und Durchlaufträger mit Kragarmen. Eingaben in m, kN und kN/m.</p>
+  </div>
+
+  <fieldset class="view" id="view">
+    <legend>Anzeigen:</legend>
+    <label><input type="checkbox" value="Q" checked> Querkraft</label>
+    <label><input type="checkbox" value="M" checked> Moment</label>
+    <label><input type="checkbox" value="w" checked> Durchbiegung</label>
+  </fieldset>
+
+  <div class="tabs" role="tablist" aria-label="Trägertyp">
+    <button type="button" role="tab" id="tab-einfeld" aria-controls="panel-einfeld" aria-selected="true">Einfeldträger</button>
+    <button type="button" role="tab" id="tab-durchlauf" aria-controls="panel-durchlauf" aria-selected="false" tabindex="-1">Durchlaufträger</button>
+  </div>
+
+  <section role="tabpanel" id="panel-einfeld" aria-labelledby="tab-einfeld">
+    <p class="tabdesc">Zwei Auflager, statisch bestimmt.</p>
+    <div id="tool-einfeld"></div>
+  </section>
+  <section role="tabpanel" id="panel-durchlauf" aria-labelledby="tab-durchlauf" hidden>
+    <p class="tabdesc">Zwei bis acht Felder, statisch unbestimmt. Gerechnet mit der Dreimomentengleichung bei konstanter Biegesteifigkeit EI und starren Auflagern.</p>
+    <div id="tool-durchlauf"></div>
+  </section>
+
+  <div class="actions">
+    <button class="btn" type="button" id="reset">Zurücksetzen</button>
+  </div>
+  <p class="small link">Die Eingaben stehen in der Adresszeile. Ein kopierter Link öffnet den Rechner mit denselben Werten.</p>
+
+  <h2 class="big">Annahmen und Grenzen</h2>
+  <p class="small"><strong>Nur ein Lastfall:</strong> Gerechnet wird genau die eingegebene Lastanordnung. Bei Durchlaufträgern entstehen die massgebenden Feldmomente, Stützmomente und Querkräfte aus veränderlichen Lasten (z. B. Nutzlast) oft erst bei feldweise ungünstiger Laststellung, etwa mit Last nur in jedem zweiten Feld. Solche Laststellungen einzeln eingeben und die ungünstigsten Werte verwenden, sonst werden besonders die Feldmomente unterschätzt.</p>
+  <p class="small">Linear-elastisches Verhalten nach Theorie 1. Ordnung. Die Biegesteifigkeit EI ist über die ganze Trägerlänge konstant, Schubverformungen sind vernachlässigt. Alle Auflager sind gelenkig und starr, also ohne Setzungen und ohne Einspannung. Linienlasten wirken senkrecht nach unten, als Gleichlast oder (zuschaltbar) als Dreiecks- bzw. Trapezlast mit linearem Verlauf innerhalb eines Abschnitts; das Eigengewicht ist nicht automatisch enthalten.</p>
+  <p class="small"><strong>Geneigte Punktlasten:</strong> Die Last greift in der Trägerachse an und wird in F·cos α (senkrecht) und F·sin α (waagrecht) zerlegt. Der waagrechte Anteil erzeugt nur Normalkraft und wird vollständig vom festen Auflager A aufgenommen, die übrigen Auflager sind waagrecht verschieblich. Ein Versatz der Last zur Achse (Moment aus Exzentrizität), die Längsverformung und Effekte nach Theorie 2. Ordnung sind nicht berücksichtigt.</p>
+  <p class="small">Die Durchbiegung gilt für elastisches Material ohne Kriechen und bei Beton für den ungerissenen Zustand. Rissbildung (Beton) und Kriechen (Beton, Holz) können sie ein Mehrfaches grösser machen. Die E-Modul-Vorlagen stammen aus SIA 263:2013, SIA 262:2025, SIA 265:2021 und SN EN 1999-1-1; massgebend sind die jeweils aktuelle Norm und die Angaben zum Produkt.</p>
+  <p class="small"><strong>Holz:</strong> Die Vorlagen sind die Mittelwerte E<sub>m,mean</sub> gemäss SIA 265, die für die Gebrauchstauglichkeit und damit für die Durchbiegung verwendet werden. Für die Tragsicherheit (Knicken, Kippen) gelten die tieferen 5 %-Fraktilwerte parallel zur Faser E<sub>0,05</sub> (C24: 7 400 N/mm², GL24h: 9 600 N/mm²).</p>
+  <p class="small">Vorzeichen: Normalkraft N positiv bei Zug, waagrechte Kräfte (F<sub>h</sub>, H<sub>A</sub>) positiv nach rechts. Querkraft V positiv, wenn die Summe der Kräfte links vom Schnitt nach oben zeigt. Biegemoment M positiv bei Zug unten. Durchbiegung w positiv nach unten.</p>
+  <p class="small">Grundlagen: Gleichgewichtsbedingungen, Superposition, die Dreimomentengleichung nach Clapeyron mit den Belastungsgliedern für Gleich-, Trapez- und Einzellasten und die Differentialgleichung der Biegelinie EI·w″ = −M.</p>
+  <p class="small">Geprüft gegen Tabellenwerte: Zweifeldträger mit Gleichlast M<sub>B</sub> = −ql²/8 und max M<sub>F</sub> = 9/128·ql²; Dreifeldträger mit Gleichlast M<sub>B</sub> = M<sub>C</sub> = −0.1·ql², Endfeld 0.08·ql², Mittelfeld 0.025·ql²; Zweifeldträger mit Einzellast in Feldmitte M<sub>B</sub> = −3Fl/32. Durchbiegung: Einfeldträger mit Gleichlast 5ql⁴/(384EI), Kragarm mit Einzellast am Ende Fl³/(3EI), Zweifeldträger mit Gleichlast max w = ql⁴/(185EI). Querkräfte und Durchbiegungen zusätzlich gegen eine unabhängige Finite-Elemente-Rechnung. Geneigte Punktlasten: Einfeldträger mit F unter 30° (R = F·cos α/2, N = F·sin α zwischen A und Last), Last am Kragarmende unter −45°, waagrechte Lasten (nur Normalkraft) sowie ein Dreifeldträger mit mehreren geneigten Lasten gegen dieselbe Rechnung mit nur senkrechten Anteilen. Dreieckslasten: Einfeldträger R = pl/6 und pl/3, max M = pl²/(9√3), w(l/2) = 5pl⁴/(768EI) und max w an der Stelle l·√(1−√(8/15)); Kragarme mit Dreieckslast; Zweifeldträger mit Dreieck in einem Feld M<sub>B</sub> = −pl²/30; Durchlaufträger mit Trapezlasten gegen die Finite-Elemente-Rechnung.</p>
+</Tool>
+
+<style is:global>
+/* Nur was dieses Tool zusätzlich braucht; Grundlage: src/styles/tool.css */
+/* Eigenes, breiteres Layout (Eingaben links, Diagramme rechts). Abweichungen von tool.css zurücksetzen: */
+p { margin: 1em 0; }
+th, td { vertical-align: inherit; }
+:root { --axial-fill:rgba(138,106,18,.16); --f-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; --load-fill:#efeeea; --shear:#3f7d4f; --axial:#8a6a12; --sag:#2c6aa6; --warn:#b3261e; --defl-fill:rgba(122,90,166,.16); --hog:#b5552a; --sag-fill:rgba(44,106,166,.16); --defl:#7a5aa6; --shear-fill:rgba(63,125,79,.16); --hog-fill:rgba(181,85,42,.16); --f-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --sag-fill:rgba(106,166,221,.2); --axial:#d9b45a; --defl-fill:rgba(180,154,224,.2); --hog:#e48a5a; --warn:#ff8a80; color-scheme:dark; --axial-fill:rgba(217,180,90,.2); --shear-fill:rgba(127,196,143,.2); --sag:#6aa6dd; --shear:#7fc48f; --load-fill:#232322; --defl:#b49ae0; --hog-fill:rgba(228,138,90,.2); }
+}
+:root[data-theme="dark"] { --sag-fill:rgba(106,166,221,.2); --axial:#d9b45a; --defl-fill:rgba(180,154,224,.2); --hog:#e48a5a; --warn:#ff8a80; --axial-fill:rgba(217,180,90,.2); --shear-fill:rgba(127,196,143,.2); --sag:#6aa6dd; --shear:#7fc48f; --load-fill:#232322; --defl:#b49ae0; --hog-fill:rgba(228,138,90,.2); }
+body { font-family:var(--f-sans); }
+main { padding-block:48px 40px; padding-left:max(20px,env(safe-area-inset-left,0px)); max-width:1080px; padding-right:max(20px,env(safe-area-inset-right,0px)); }
+a:focus-visible,button:focus-visible,select:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
+.intro h1 { font-size:26px;line-height:1.25;margin:0 0 6px;text-wrap:balance; }
+.lead { max-width:72ch; }
+.tabs { display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px; }
+.tabs button { font:inherit;font-size:14px;padding:4px 14px;border:1px solid var(--border);border-radius:999px; background:none;color:var(--muted);cursor:pointer;line-height:1.65; }
+.tabs button:hover { border-color:var(--accent);color:var(--text); }
+.tabs button[aria-selected="true"] { background:var(--text);border-color:var(--text);color:var(--bg);font-weight:500; }
+.tabdesc { color:var(--muted);font-size:14px;margin:0 0 8px; }
+.app { display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:40px;align-items:start;margin-top:12px; }
+@media (max-width:880px) {
+  .app { grid-template-columns:minmax(0,1fr);gap:28px; }
+}
+.col { min-width:0; }
+.sec { padding:16px 0 18px;border-top:1px solid var(--border); }
+.sec:first-child { border-top:0;padding-top:0; }
+h2 { margin:0 0 12px; }
+.hint { margin:8px 0 0;font-size:13px;color:var(--muted);line-height:1.5; }
+.inp { display:flex;align-items:center;height:34px;border:1px solid var(--border);background:var(--field);border-radius:8px;padding-right:9px;min-width:0; }
+.inp:focus-within { border-color:var(--accent); }
+.inp input { flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--text);font:14px var(--f-mono);padding:0 6px 0 9px;outline:0;text-align:right;-moz-appearance:textfield;appearance:textfield; }
+.inp input::-webkit-inner-spin-button,.inp input::-webkit-outer-spin-button { -webkit-appearance:none;margin:0; }
+.inp span { font:12px var(--f-mono);color:var(--muted);margin-left:3px;white-space:nowrap; }
+select { width:100%;height:34px;border:1px solid var(--border);border-radius:8px;background:var(--field);color:var(--text);font:14px var(--f-sans);padding:0 6px;min-width:0; }
+.segs { display:grid;gap:6px; }
+.seghead,.segrow { display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr) 30px;gap:8px;align-items:center; }
+.seghead { font-size:12.5px;color:var(--muted);line-height:1.2; }
+.segrow .nm { font-size:14px; }
+.segs.tri .seghead,.segs.tri .segrow { grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,.85fr) minmax(0,.85fr) 30px;gap:6px; }
+.segrow .nm small { display:block;color:var(--muted);font-size:12px;line-height:1.2; }
+.total { margin-top:10px;font-size:13px;color:var(--muted); }
+.total b { font:500 13px var(--f-mono);color:var(--text); }
+.plist { display:grid;gap:0; }
+.prow { display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 30px;gap:8px;align-items:end;padding:10px 0;border-top:1px solid var(--border); }
+.prow:first-child { border-top:0;padding-top:0; }
+.cap { display:block;font-size:12.5px;color:var(--muted);margin-bottom:3px;line-height:1.2; }
+.cap b { font:600 12px var(--f-mono);color:var(--text);margin-right:4px; }
+@media (max-width:420px) {
+  .prow { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px; }
+  .prow .fsel { grid-column:1/-1; }
+}
+.prow.ang { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 30px; }
+.prow.ang .fsel { grid-column:1/-1; }
+.comp { grid-column:1/-1;font:12px var(--f-mono);color:var(--muted);line-height:1.3; }
+.opt { margin:0 0 12px; }
+.oor .inp { border-color:var(--warn); }
+.del { height:34px;width:30px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font:18px/1 var(--f-sans);cursor:pointer; }
+.del:hover { background:var(--tag-bg);color:var(--warn); }
+.del[disabled] { visibility:hidden; }
+.btn { margin-top:12px; line-height:1.65; display:inline-block; padding:4px 14px; }
+.empty { font-size:14px;color:var(--muted);margin:0; }
+.chart { border:1px solid var(--border);border-radius:8px;padding:12px 8px 10px;background:var(--bg); }
+.wrap { width:100%;min-width:0; }
+.wrap svg { display:block;max-width:100%; }
+.wrap svg text { font-family:var(--f-mono); }
+.legend { margin:6px 8px 0;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 16px; }
+.sw { display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0; }
+.err { padding:28px 12px;color:var(--warn);font-size:14px; }
+.shear-f { fill:var(--shear-fill); }
+.shear-d { fill:var(--shear);stroke:var(--bg);stroke-width:1.5; }
+.defl-f { fill:var(--defl-fill); }
+.defl-d { fill:var(--defl);stroke:var(--bg);stroke-width:1.5; }
+.axial-f { fill:var(--axial-fill); }
+.axial-d { fill:var(--axial);stroke:var(--bg);stroke-width:1.5; }
+.view { border:0;margin:0 0 20px;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px; }
+.view legend { float:left;font-size:14px;color:var(--muted);padding:0;margin-right:2px; }
+.view label { display:inline-flex;align-items:center;gap:7px;font-size:14px;cursor:pointer; }
+.view input { width:16px;height:16px;margin:0;accent-color:var(--text);cursor:pointer; }
+.eigrid { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px; }
+.eigrid .full { grid-column:1/-1; }
+@media (max-width:420px) {
+  .eigrid { grid-template-columns:minmax(0,1fr); }
+}
+.radios { display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px; }
+.radios label { display:inline-flex;align-items:center;gap:6px;cursor:pointer; }
+.radios input { margin:0;accent-color:var(--text); }
+.eires { margin-top:10px;font-size:13px;color:var(--muted); }
+.eires b { font:500 13px var(--f-mono);color:var(--text); }
+.ln { stroke:var(--text);fill:none;stroke-width:1.5; }
+.ln2 { stroke:var(--muted);fill:none;stroke-width:1; }
+.fi { fill:var(--text); }
+.fp { fill:var(--bg); }
+.fl { fill:var(--load-fill); }
+.guide { stroke:var(--border);stroke-width:1;stroke-dasharray:3 4; }
+.t { fill:var(--text);font-size:12px; }
+.t2 { fill:var(--muted);font-size:12px; }
+.tb { fill:var(--text);font-size:12px;font-weight:600; }
+.sag-f { fill:var(--sag-fill); }
+.hog-f { fill:var(--hog-fill); }
+.sag-d { fill:var(--sag);stroke:var(--bg);stroke-width:1.5; }
+.hog-d { fill:var(--hog);stroke:var(--bg);stroke-width:1.5; }
+.curve { fill:none;stroke:var(--text);stroke-width:1.5;stroke-linejoin:round; }
+.stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;margin-top:24px; }
+@media (max-width:480px) {
+  .stats { grid-template-columns:minmax(0,1fr); }
+}
+.stat .k { font-size:13px;color:var(--muted);display:flex;align-items:center; }
+.stat .v { font:500 30px/1.15 var(--f-mono);margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+.stat .v small { font-size:13px;color:var(--muted);margin-left:6px; }
+.stat .w { font-size:13.5px;color:var(--muted); }
+.warn { color:var(--warn);font-size:14px;margin:16px 0 0; }
+.tables { display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px; }
+.tbl { min-width:0;overflow-x:auto; }
+table { font-size:14px; }
+caption { text-align:left;font-weight:600;font-size:15px;padding-bottom:6px; }
+th { font-weight:400; font-size:12.5px; padding:6px 0 6px 10px; border-bottom:1px solid var(--border); text-align:right; }
+th:first-child,td:first-child { text-align:left;padding-left:0; }
+td { padding:6px 0 6px 10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--f-mono);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap; }
+td:first-child { font-family:var(--f-sans);font-size:14px; }
+.note { font-size:inherit; max-width:72ch; border-left:3px solid var(--border); margin:32px 0 0; padding-left:14px; }
+.note strong { color:var(--text); }
+details { margin-top:40px; }
+h3 { font-size:15px;margin:24px 0 6px; }
+.rw p { margin:0 0 10px;font-size:13px;color:var(--muted);max-width:80ch; }
+.formula { font-family:var(--f-mono); white-space:nowrap; }
+.rw .tbl { margin:0 0 12px; }
+.rw table { font-size:13px;max-width:720px; }
+.rw tr.sum td { font-weight:600;border-top:2px solid var(--border); }
+.rw td:nth-child(2),.rw th:nth-child(2) { text-align:left; }
+sub,sup { font-size:.72em; }
+.actions { display:flex;gap:8px;margin-top:28px;flex-wrap:wrap; }
+.actions .btn { margin-top:0; }
+.small { font-size:13px;color:var(--muted);margin:10px 0 0;max-width:80ch; }
+h2.big { margin:44px 0 12px; }
+@media print {
+  :root:root:root { --axial-fill:rgba(138,106,18,.16); --shear:#3f7d4f; --axial:#8a6a12; --load-fill:#eeeeee; --sag:#2c6aa6; --warn:#b3261e; --defl-fill:rgba(122,90,166,.16); --hog:#b5552a; --sag-fill:rgba(44,106,166,.16); --defl:#7a5aa6; --shear-fill:rgba(63,125,79,.16); --hog-fill:rgba(181,85,42,.16); }
+  .back,.link-btn,.tabs,.btn,.del,.actions,.theme,.small.link,.view { display:none!important; }
+  .app { grid-template-columns:minmax(0,1fr);gap:16px; }
+  .chart,table,.formula { break-inside:avoid; }
+  .formula { white-space:normal; }
+}
+@media (prefers-reduced-motion:reduce) {
+  * { transition:none!important; }
+}
+</style>
+
+<script>
+import '../../../scripts/tools/balken.js';
+</script>

@@ -1,0 +1,104 @@
+---
+// Querschnittswerte, /tools/querschnittswerte/. Layout, Kopf, Fusszeile und App (PWA): src/layouts/Tool.astro.
+// Rechenkern ohne DOM: src/lib/tools/querschnittswerte.js (getestet in _tests/), Oberfläche: src/scripts/tools/querschnittswerte.js.
+import Tool from '../../../layouts/Tool.astro';
+import '../../../styles/tool.css';
+import '../../../styles/tool-form.css';
+---
+<Tool slug="querschnittswerte" description="Querschnittswerte berechnen: Fläche, Schwerpunkt, Flächenträgheitsmomente, Widerstandsmomente und Trägheitsradien für Standard- und zusammengesetzte Querschnitte, mit Rechenweg.">
+  <h1>Querschnittswerte</h1>
+  <p class="lead">Fläche, Schwerpunkt, Flächenträgheits&shy;momente, Widerstands&shy;momente und Trägheitsradien. Eingaben in mm.</p>
+
+  <div class="shapes" id="shapes" role="group" aria-label="Querschnitt wählen"></div>
+
+  <section id="params"></section>
+  <div class="error" id="error" hidden></div>
+
+  <h2>Querschnitt</h2>
+  <div class="figure">
+    <svg id="figure" role="img" aria-label="Skizze des Querschnitts mit Schwerpunkt und Achsen"></svg>
+    <div class="legend">
+      <span class="l-axis">Schwerachsen y, z</span>
+      <span class="l-principal" id="legend-principal" hidden>Hauptachse 1</span>
+      <span class="l-plastic" id="legend-plastic" hidden>plastische Nulllinie</span>
+      <span class="l-hole" id="legend-hole" hidden>Aussparung</span>
+    </div>
+  </div>
+
+  <h2>Ergebnisse</h2>
+  <table class="results" id="results"></table>
+  <p class="note">y horizontal, z vertikal nach oben, beide durch den Schwerpunkt S. I<sub>y</sub> gehört zur Biegung um die y-Achse. Elastische Widerstandsmomente W<sub>el</sub> für die Randfasern oben/unten bzw. links/rechts, bezogen auf die y- und z-Achse.</p>
+
+  <details class="steps" id="steps-wrap">
+    <summary>Rechenweg</summary>
+    <p class="note">Der Querschnitt wird in Rechtecke und Kreise zerlegt. Aussparungen zählen negativ. Trägheitsmomente mit dem Satz von Steiner.</p>
+    <div class="scroll"><table id="steps"></table></div>
+    <div class="formula" id="formulas"></div>
+    <h3>Plastische Widerstandsmomente</h3>
+    <p class="note">Voll plastizierter Querschnitt: Ober- und unterhalb der plastischen Nulllinie liegt je die halbe Fläche. W<sub>pl</sub> ist die Summe der statischen Momente beider Hälften um diese Linie.</p>
+    <div class="scroll"><table id="steps-pl"></table></div>
+    <div class="formula" id="formulas-pl"></div>
+  </details>
+
+  <div class="tools">
+    <button class="btn" type="button" id="reset">Zurücksetzen</button>
+  </div>
+  <p class="note">Die Eingaben stehen in der Adresszeile. Ein kopierter Link öffnet den Rechner mit denselben Werten.</p>
+
+  <h2>Annahmen und Grenzen</h2>
+  <p class="note">Profile ohne Ausrundungsradien; Werte von Walzprofilen weichen daher leicht von Tabellenwerten ab. Plastische Widerstandsmomente gelten für Biegung um die y- bzw. z-Achse; bei unsymmetrischen Querschnitten wie dem Winkel ist die plastische Biegung um diese Achsen nur eine Näherung. Torsionswerte sind nicht enthalten.</p>
+  <p class="note">Grundlagen: Standardformeln der Festigkeitslehre für Rechteck und Kreis, Satz von Steiner, Hauptachsentransformation, plastische Nulllinie als Flächenhalbierende.</p>
+</Tool>
+
+<style is:global>
+/* Nur was dieses Tool zusätzlich braucht; Grundlage: src/styles/tool.css und tool-form.css */
+:root { --fill:#e9e8e4; --principal:#2e7d4f; --axis:#c0392b; --fill-stroke:#1a1a1a; --hole-stroke:#9e9c97; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --axis:#ff7a6b; --fill-stroke:#e5e3de; --hole-stroke:#6b6a66; --principal:#6fd39a; --fill:#2a2a29; }
+}
+:root[data-theme="dark"] { --axis:#ff7a6b; --fill-stroke:#e5e3de; --hole-stroke:#6b6a66; --principal:#6fd39a; --fill:#2a2a29; }
+h3 { margin:24px 0 4px; }
+.shapes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.shapes button { font: inherit; font-size: 14px; line-height: 1.5; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; }
+.shapes button:hover { border-color: var(--accent); }
+.shapes button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 500; }
+input, select { width: 100%; margin-top: 4px; font: inherit; font-size: 15px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+input:disabled { background: var(--tag-bg); }
+.inp input:focus { border:0; }
+.custom input[type="number"] { font-family: var(--mono); font-size: 13.5px; text-align: right; background: var(--field); -moz-appearance: textfield; appearance: textfield; }
+.custom input[type="number"]:disabled { background: var(--tag-bg); }
+.custom input[type="number"]::-webkit-inner-spin-button, .custom input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.figure svg { max-height:360px; }
+.legend .l-axis::before { border-color: var(--axis); }
+.legend .l-principal::before { border-color: var(--principal); border-top-style: dashed; }
+.legend .l-hole::before { border-color: var(--hole-stroke); border-top-style: dashed; }
+.legend .l-plastic::before { border-color: var(--muted); border-top-style: dotted; }
+td.sym { white-space: nowrap; }
+.results td:first-child { white-space:normal; }
+@media (max-width: 560px) {
+  .results td:nth-child(4), .results td:nth-child(5) { display: none; }
+  .results td { padding: 7px 4px; }
+}
+.steps table { font-size: 13px; min-width: 640px; }
+.steps td, .steps th { padding: 5px 6px; }
+.steps tr.sum td { font-weight: 600; border-top: 2px solid var(--border); }
+.steps .formula { margin-top: 10px; }
+.custom table { min-width: 560px; font-size: 14px; }
+.custom td { padding: 4px; border-bottom: none; }
+.custom input, .custom select { margin-top: 0; padding: 5px 6px; font-size: 14px; }
+.custom input[type="checkbox"] { width: auto; accent-color: var(--text); }
+.custom select { min-width: 110px; }
+.row-actions { margin:10px 0 20px; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn-x { padding: 2px 10px; }
+@media print {
+  :root:root:root { --axis:#c0392b; --fill-stroke:#1a1a1a; --principal:#2e7d4f; --fill:#eeeeee; }
+  .shapes, .btn-x { display: none !important; }
+  .steps table, .custom table { min-width: 0; }
+}
+</style>
+
+<script>
+import '../../../scripts/tools/querschnittswerte.js';
+</script>
