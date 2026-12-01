@@ -243,7 +243,7 @@
       <label>Breite <span class="sym">b</span><span class="inp"><input id="b" type="number" step="any" inputmode="decimal" min="0"><span>mm</span></span></label>
       <label>Höhe <span class="sym">h</span><span class="inp"><input id="h" type="number" step="any" inputmode="decimal" min="0"><span>mm</span></span></label>
       <label>Überdeckung <span class="sym">c<sub>nom</sub></span><span class="inp"><input id="c" type="number" step="any" inputmode="decimal" min="0"><span>mm</span></span></label>
-      <label>Bügel <span class="sym">Ø<sub>w</sub></span><span class="inp"><input id="dw" type="number" step="any" inputmode="decimal" min="0"><span>mm</span></span></label>
+      <label>Bügel <span class="sym">Ø<sub>sw</sub></span><span class="inp"><input id="dw" type="number" step="any" inputmode="decimal" min="0"><span>mm</span></span></label>
       <label>Biegemoment <span class="sym">M<sub>d</sub></span><span class="inp"><input id="Md" type="number" step="any" inputmode="decimal" min="0"><span>kNm</span></span></label>
     </div>
 
@@ -272,8 +272,8 @@
     <div class="group">Bemessung und Stabwahl</div>
     <div class="grid">
       <label><span class="sym">A<sub>s</sub>'</span> ab x/d &gt;<select id="lim">
-        <option value="0.35">0.35·435/f_yd</option>
-        <option value="0.50">0.50·435/f_yd</option>
+        <option value="0.35">0.35·435/fyd</option>
+        <option value="0.50">0.50·435/fyd</option>
         <option value="none">keine Druckbewehrung</option>
       </select></label>
       <label>Zugbewehrung <span class="sym">Ø</span><select id="ds"></select></label>
@@ -387,7 +387,7 @@
     const names = { b: "Breite b", h: "Höhe h", fck: "f_ck", fctm: "f_ctm", gc: "γ_c", etat: "η_t", fyk: "f_yk", eud: "ε_ud", gs: "γ_s", Es: "E_s", ds: "Ø", ds2: "Ø'" };
     for (const k in names) if (!num(k, 0, true)) return { error: names[k] + " muss eine Zahl grösser als 0 sein." };
     for (const k of ["c", "dw", "Md", "Dmax"]) {
-      if (!num(k, 0, false)) return { error: { c: "Die Überdeckung c_nom", dw: "Der Bügeldurchmesser Ø_w", Md: "Das Moment M_d", Dmax: "Das Grösstkorn D_max" }[k] + " muss eine Zahl ab 0 sein." };
+      if (!num(k, 0, false)) return { error: { c: "Die Überdeckung c_nom", dw: "Der Bügeldurchmesser Ø_sw", Md: "Das Moment M_d", Dmax: "Das Grösstkorn D_max" }[k] + " muss eine Zahl ab 0 sein." };
     }
     const intOrAuto = (v, min) => v === "" || (typeof v === "number" && Number.isInteger(v) && v >= min && v <= 200);
     if (!intOrAuto(p.n, 1)) return { error: "Anzahl Stäbe n: ganze Zahl ab 1 oder leer (auto)." };
@@ -401,7 +401,7 @@
     const eyd = fyd / Es;
     const d = h - p.c - p.dw - p.ds / 2;
     const d2 = p.c + p.dw + p.ds2 / 2;
-    if (!(d > 0)) return { error: "Die statische Höhe d = h − c_nom − Ø_w − Ø/2 ist nicht positiv." };
+    if (!(d > 0)) return { error: "Die statische Höhe d = h − c_nom − Ø_sw − Ø/2 ist nicht positiv." };
     if (!(d2 < d)) return { error: "Die Druckbewehrung liegt nicht oberhalb der Zugbewehrung (d' ≥ d)." };
     const inner = b - 2 * (p.c + p.dw);
     if (!(inner > 0)) return { error: "Der Querschnitt ist schmaler als Überdeckung und Bügel auf beiden Seiten." };
@@ -764,8 +764,8 @@
     l("ε<sub>yd</sub> = f<sub>yd</sub>/E<sub>s</sub> = " + fix(r.fyd, 1) + "/" + fix(p.Es, 0) + " = " + permil(r.eyd) + " &nbsp;·&nbsp; ε<sub>c2d</sub> = 3.5 ‰");
 
     H("2 Geometrie");
-    l("d = h − c<sub>nom</sub> − Ø<sub>w</sub> − Ø/2 = " + fix(p.h) + " − " + fix(p.c) + " − " + fix(p.dw) + " − " + fix(p.ds / 2) + " = " + fix(r.d, 1) + " mm");
-    l("d' = c<sub>nom</sub> + Ø<sub>w</sub> + Ø'/2 = " + fix(p.c) + " + " + fix(p.dw) + " + " + fix(p.ds2 / 2) + " = " + fix(r.d2, 1) + " mm");
+    l("d = h − c<sub>nom</sub> − Ø<sub>sw</sub> − Ø/2 = " + fix(p.h) + " − " + fix(p.c) + " − " + fix(p.dw) + " − " + fix(p.ds / 2) + " = " + fix(r.d, 1) + " mm");
+    l("d' = c<sub>nom</sub> + Ø<sub>sw</sub> + Ø'/2 = " + fix(p.c) + " + " + fix(p.dw) + " + " + fix(p.ds2 / 2) + " = " + fix(r.d2, 1) + " mm");
 
     H("3 Grenzen der Druckzonenhöhe (4.1.4.2.5 und 4.1.4.2.6)");
     l("(x/d)<sub>1</sub> = 0.35·435/f<sub>yd</sub> = 0.35·435/" + fix(r.fyd, 1) + " = " + fixed(r.xi35, 3) + " &nbsp;<span class='c'>Umlagerung ohne Nachweis</span>");
@@ -812,7 +812,7 @@
     H("6 Stabwahl (5.2.3.2)");
     l("A<sub>Ø" + p.ds + "</sub> = π·" + p.ds + "²/4 = " + fix(r.A1, 1) + " mm² &nbsp;→&nbsp; n = ⌈" + fix(r.AsErf, 0) + "/" + fix(r.A1, 1) + "⌉ = " + r.nAuto + (p.n === "" ? "" : " (gewählt " + r.n + ")") + " &nbsp;→&nbsp; A<sub>s</sub> = " + fix(r.As, 0) + " mm²");
     l("A<sub>s</sub>': " + (r.As2Erf > 0 ? "n' = ⌈" + fix(r.As2Erf, 0) + "/" + fix(r.A2, 1) + "⌉ = " + r.n2Auto : "nicht erforderlich, 2 Montagestäbe") + (p.n2 === "" ? "" : " (gewählt " + r.n2 + ")") + " &nbsp;→&nbsp; A<sub>s</sub>' = " + fix(r.As2, 0) + " mm²");
-    if (r.sClear !== null) l("lichter Abstand unten = (b − 2·(c<sub>nom</sub> + Ø<sub>w</sub>) − n·Ø)/(n − 1) = (" + fix(r.inner, 0) + " − " + r.n + "·" + p.ds + ")/" + (r.n - 1) + " = " + fix(r.sClear, 0) + " mm " + (r.sClear >= r.sMin - 1e-9 ? "≥" : "&lt;") + " max(Ø; D<sub>max</sub>; 20) = " + fix(r.sMin, 0) + " mm");
+    if (r.sClear !== null) l("lichter Abstand unten = (b − 2·(c<sub>nom</sub> + Ø<sub>sw</sub>) − n·Ø)/(n − 1) = (" + fix(r.inner, 0) + " − " + r.n + "·" + p.ds + ")/" + (r.n - 1) + " = " + fix(r.sClear, 0) + " mm " + (r.sClear >= r.sMin - 1e-9 ? "≥" : "&lt;") + " max(Ø; D<sub>max</sub>; 20) = " + fix(r.sMin, 0) + " mm");
 
     H("7 Biegewiderstand der gewählten Bewehrung");
     c("x aus dem Gleichgewicht der Kräfte, Stahlspannungen aus den Dehnungen (σ = E<sub>s</sub>·ε, höchstens f<sub>yd</sub>)");
