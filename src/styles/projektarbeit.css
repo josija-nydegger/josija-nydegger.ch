@@ -1,0 +1,258 @@
+/* Seite /projektarbeit (interaktives Handout). Nur auf dieser Seite geladen; alles unter .pa.
+   Farben: Variablen von style.css plus eigene Diagrammfarben (hell, dunkel, Druck immer hell).
+   Diagramme kommen als SVG aus src/lib/projektarbeit/diagramme.js und haben nur Klassen, keine Farben. */
+
+:root {
+  --pa-usa: #2a78d6; --pa-ch: #e0612b; --pa-usa-text: #1d62b5; --pa-ch-text: #b8481b;
+  --pa-g0: #3f9a8c; --pa-g1: #a3acb6; --pa-g2: #c2453d;
+  --pa-hoch-bg: rgba(250, 195, 0, 0.17); --pa-rot: #d0493f; --pa-blau: #2a78d6;
+  --pa-div0: #1b64be; --pa-div1: #84b9f3; --pa-div2: #dcdad3; --pa-div3: #f6b9ae; --pa-div4: #ec7a6a; --pa-div5: #d23b35; --pa-div6: #8e1b1f;
+  --pa-seq0: #f3ecdc; --pa-seq1: #e2c99a; --pa-seq2: #c99d5b; --pa-seq3: #a06d2f; --pa-seq4: #6b4418;
+  --pa-feld: #ffffff; --pa-grenze: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pa-usa: #5b9cf0; --pa-ch: #f08a5d; --pa-usa-text: #7fb2f4; --pa-ch-text: #f59c74;
+    --pa-g0: #5cbfae; --pa-g1: #6f7a86; --pa-g2: #e0675e;
+    --pa-hoch-bg: rgba(250, 195, 0, 0.10); --pa-rot: #e8695f; --pa-blau: #5b9cf0;
+    --pa-div0: #6aa8f5; --pa-div1: #3a6aa3; --pa-div2: #43423e; --pa-div3: #70423a; --pa-div4: #a3493d; --pa-div5: #d45a4b; --pa-div6: #f58377;
+    --pa-seq0: #3a342a; --pa-seq1: #64522f; --pa-seq2: #8f7138; --pa-seq3: #c0964a; --pa-seq4: #ecc06a;
+    --pa-feld: #1c1c1b; --pa-grenze: rgba(255, 255, 255, 0.75);
+  }
+}
+:root[data-theme="dark"] {
+  --pa-usa: #5b9cf0; --pa-ch: #f08a5d; --pa-usa-text: #7fb2f4; --pa-ch-text: #f59c74;
+  --pa-g0: #5cbfae; --pa-g1: #6f7a86; --pa-g2: #e0675e;
+  --pa-hoch-bg: rgba(250, 195, 0, 0.10); --pa-rot: #e8695f; --pa-blau: #5b9cf0;
+  --pa-div0: #6aa8f5; --pa-div1: #3a6aa3; --pa-div2: #43423e; --pa-div3: #70423a; --pa-div4: #a3493d; --pa-div5: #d45a4b; --pa-div6: #f58377;
+  --pa-seq0: #3a342a; --pa-seq1: #64522f; --pa-seq2: #8f7138; --pa-seq3: #c0964a; --pa-seq4: #ecc06a;
+  --pa-feld: #1c1c1b; --pa-grenze: rgba(255, 255, 255, 0.75);
+}
+
+/* ---------- Text und Gliederung ---------- */
+.pa h3 { font-size: 15px; margin: 28px 0 8px; }
+/* Inhaltsverzeichnis: wandert mit. Schmal: Leiste oben (eine Zeile, seitlich wischbar); breit: links neben dem Text. */
+.pa-nav {
+  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: nowrap; gap: 16px; margin: 22px -20px 0; padding: 10px 20px;
+  background: var(--bg); border-bottom: 1px solid var(--border); font-size: 13px;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; white-space: nowrap;
+}
+.pa-nav::-webkit-scrollbar { display: none; }
+.pa-nav a { color: var(--muted); text-decoration: none; }
+.pa-nav a:hover, .pa-nav a[aria-current="true"] { color: var(--text); }
+.pa-nav a[aria-current="true"] { font-weight: 600; }
+.pa section[id] { scroll-margin-top: 52px; }
+@media (min-width: 1100px) {
+  .pa-nav {
+    position: fixed; top: 120px; left: calc(50% - 340px - 190px); width: 160px; margin: 0; padding: 0;
+    flex-direction: column; gap: 0; background: none; border: 0; border-left: 1px solid var(--border); overflow: visible; white-space: normal;
+  }
+  .pa-nav a { padding: 4px 0 4px 14px; margin-left: -1px; border-left: 2px solid transparent; line-height: 1.35; }
+  .pa-nav a[aria-current="true"] { border-left-color: var(--text); }
+  .pa section[id] { scroll-margin-top: 24px; }
+}
+.pa-frage { font-weight: 600; }
+.pa-zahlen { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 6px; }
+.pa-zahl { border-top: 3px solid var(--pa-usa); padding-top: 8px; }
+.pa-zahl.pa-ch-rand { border-top-color: var(--pa-ch); }
+.pa-zahl b { display: block; font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.pa-zahl span { display: block; font-size: 13px; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+@media (max-width: 420px) { .pa-zahlen { grid-template-columns: 1fr; } }
+.pa-formel { text-align: center; font-size: 15px; margin: 16px 0; padding: 10px 6px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow-x: auto; white-space: nowrap; }
+.pa-hinweis { font-size: 13px; color: var(--muted); }
+.pa-quelle { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+/* Begriffe mit Erklärung (Fokus oder Zeiger) */
+.pa-begriff { position: relative; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; cursor: help; }
+.pa-begriff::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; width: max-content; max-width: min(300px, 80vw);
+  padding: 8px 10px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.45;
+  white-space: normal; opacity: 0; pointer-events: none; transition: opacity 0.12s;
+}
+.pa-begriff:hover::after, .pa-begriff:focus::after { opacity: 1; }
+.pa-begriff:focus { outline: none; }
+
+/* ---------- Tabellen ---------- */
+.pa-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.pa-tabelle { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0; }
+.pa-tabelle th, .pa-tabelle td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.pa-tabelle th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+.pa-tabelle td.pa-zahl-zelle, .pa-tabelle th.pa-zahl-zelle { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Diagramme ---------- */
+.pa-figur { margin: 14px 0 6px; }
+.pa-figur svg.pa-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pa-svg text { font-family: inherit; }
+.pa-svg .pa-achse { font-size: 11px; fill: var(--muted); }
+.pa-svg .pa-label { font-size: 12.5px; fill: var(--text); }
+.pa-svg .pa-klein { font-size: 11px; fill: var(--text); }
+.pa-svg .pa-gedaempft { fill: var(--muted); }
+.pa-svg .pa-fett { font-weight: 600; }
+.pa-svg .pa-text-usa { fill: var(--pa-usa-text); }
+.pa-svg .pa-text-ch { fill: var(--pa-ch-text); }
+.pa-svg .pa-usa { fill: var(--pa-usa); }
+.pa-svg .pa-ch { fill: var(--pa-ch); }
+.pa-svg .pa-g0 { fill: var(--pa-g0); }
+.pa-svg .pa-g1 { fill: var(--pa-g1); }
+.pa-svg .pa-g2 { fill: var(--pa-g2); }
+.pa-svg .pa-beob { fill: var(--muted); }
+.pa-svg .pa-hoch { fill: var(--pa-hoch-bg); }
+.pa-svg .pa-gitter { stroke: var(--border); stroke-width: 1; }
+.pa-svg .pa-achslinie { stroke: var(--muted); stroke-width: 1; }
+.pa-svg .pa-referenz { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.pa-svg .pa-median { stroke-width: 1.5; stroke-dasharray: 3 3; }
+.pa-svg .pa-strich-usa { stroke: var(--pa-usa-text); }
+.pa-svg .pa-strich-ch { stroke: var(--pa-ch-text); }
+.pa-svg .pa-median-kurz { stroke: var(--text); stroke-width: 2; }
+.pa-svg .pa-hoeher { fill: var(--pa-rot); }
+.pa-svg .pa-tiefer { fill: var(--pa-blau); }
+.pa-svg .pa-zeile { fill: transparent; }
+.pa-svg .pa-klick { cursor: pointer; }
+.pa-svg .pa-klick:hover .pa-zeile, .pa-svg .ist-aktiv .pa-zeile { fill: var(--tag-bg); }
+.pa-svg .pa-klick:focus { outline: none; }
+.pa-svg .pa-klick:focus-visible .pa-zeile { stroke: var(--accent); stroke-width: 1; }
+.pa-svg .pa-ohne { opacity: 0.55; }
+.pa-svg .pa-vb { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.pa-svg .pa-punkt { fill: var(--text); }
+.pa-svg .ist-aktiv .pa-punkt { fill: var(--pa-ch); }
+.pa-svg .pa-verbindung { stroke: var(--border); stroke-width: 3; }
+.pa-svg .pa-fuehrung { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 2; }
+.pa-svg .pa-schritt { fill: var(--text); }
+.pa-svg .pa-ergebnis { fill: var(--text); stroke: var(--bg); stroke-width: 2; }
+.pa-svg .pa-pfeil-hoeher { stroke: var(--pa-rot); stroke-width: 2.5; }
+.pa-svg .pa-pfeil-tiefer { stroke: var(--pa-blau); stroke-width: 2.5; }
+.pa-svg .pa-pfeil-gleich { stroke: var(--muted); stroke-width: 2; }
+.pa-svg .pa-spitze.pa-pfeil-hoeher { fill: var(--pa-rot); stroke: none; }
+.pa-svg .pa-spitze.pa-pfeil-tiefer { fill: var(--pa-blau); stroke: none; }
+.pa-svg .pa-staat-punkt { fill: var(--pa-usa); fill-opacity: 0.7; stroke: var(--bg); stroke-width: 1; cursor: pointer; }
+.pa-svg .pa-staat-punkt.ist-aktiv { fill: var(--text); fill-opacity: 1; }
+.pa-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.pa-legende-eintrag i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+.pa-legende .pa-usa-i, .pa-legende-eintrag i.pa-usa-i { background: var(--pa-usa); }
+.pa-legende .pa-ch-i, .pa-legende-eintrag i.pa-ch-i { background: var(--pa-ch); }
+.pa-legende-eintrag i.pa-g0-i { background: var(--pa-g0); }
+.pa-legende-eintrag i.pa-g1-i { background: var(--pa-g1); }
+.pa-legende-eintrag i.pa-g2-i { background: var(--pa-g2); }
+.pa-legende[hidden] { display: none; }
+.pa-div0 { background: var(--pa-div0); } .pa-div1 { background: var(--pa-div1); } .pa-div2 { background: var(--pa-div2); }
+.pa-div3 { background: var(--pa-div3); } .pa-div4 { background: var(--pa-div4); } .pa-div5 { background: var(--pa-div5); }
+.pa-div6 { background: var(--pa-div6); }
+.pa-seq0 { background: var(--pa-seq0); } .pa-seq1 { background: var(--pa-seq1); } .pa-seq2 { background: var(--pa-seq2); }
+.pa-seq3 { background: var(--pa-seq3); } .pa-seq4 { background: var(--pa-seq4); }
+
+/* ---------- Bedienelemente ---------- */
+.pa-steuerung { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 4px; font-size: 13.5px; }
+.pa-steuerung[hidden], .pa [data-nur-js][hidden] { display: none; }
+.pa-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; flex-wrap: wrap; }
+.pa-seg button {
+  font: inherit; font-size: 13px; border: 0; background: none; color: var(--muted); padding: 4px 12px; border-radius: 999px; cursor: pointer;
+}
+.pa-seg button:hover { color: var(--text); }
+.pa-seg button[aria-pressed="true"] { background: var(--tag-bg); color: var(--text); font-weight: 500; }
+.pa-seg button:focus-visible, .pa-knopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pa-schalter { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
+.pa-schalter input { accent-color: var(--pa-usa); }
+.pa-schalter:has(input:disabled) { opacity: 0.5; cursor: default; }
+.pa-knopf {
+  font: inherit; font-size: 13px; padding: 5px 14px; border: 1px solid var(--border); border-radius: 999px;
+  background: none; color: var(--text); cursor: pointer;
+}
+.pa-knopf:hover { border-color: var(--accent); }
+.pa select {
+  font: inherit; font-size: 14px; height: 36px; padding: 0 6px; width: 100%;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--pa-feld); color: var(--text);
+}
+.pa select:focus { outline: none; border-color: var(--accent); }
+.pa-auswahl { display: block; max-width: 360px; }
+
+/* Rechner */
+.pa-rechner { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 14px 0; margin-top: 14px; }
+.pa-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px 16px; }
+.pa-form label { display: block; font-size: 13px; color: var(--muted); }
+.pa-form select { margin-top: 4px; }
+.pa-form select:disabled { opacity: 0.5; }
+.pa-regler { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-height: 36px; }
+.pa-regler input[type="range"] { flex: 1; min-width: 0; accent-color: var(--text); }
+.pa-regler output { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 14px; }
+.pa-feld-breit { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+/* Regler mit Klassengrenzen darunter (Spannweite: 6, 12, 18 m) */
+.pa-skala-regler { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: 10px; }
+.pa-skala-regler input[type="range"] { width: 100%; margin: 0; }
+.pa-skala { position: relative; height: 16px; margin: 0 8px; font-size: 11px; color: var(--muted); }
+.pa-skala span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.pa-skala span:last-child { transform: translateX(-100%); }
+.pa-skala span:first-child { transform: none; }
+.pa-feld-breit label { display: inline; }
+.pa-zahlfeld {
+  display: inline-flex; align-items: center; flex: 0 0 auto; width: 118px; height: 36px; padding-right: 9px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--pa-feld);
+}
+.pa-zahlfeld:focus-within { border-color: var(--accent); }
+.pa-zahlfeld:has(input[aria-invalid="true"]) { border-color: var(--pa-rot); }
+.pa-zahlfeld input {
+  flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; background: transparent; color: var(--text);
+  font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; padding: 0 4px 0 9px;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.pa-zahlfeld input::-webkit-inner-spin-button, .pa-zahlfeld input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pa-zahlfeld input:focus { outline: none; }
+.pa-zahlfeld input::placeholder { color: var(--muted); font-size: 13px; }
+.pa-zahlfeld span { font-size: 13px; color: var(--muted); margin-left: 3px; }
+.pa-ergebnis-text { font-size: 15px; margin: 10px 0 0; }
+.pa-ergebnis-text b { font-size: 20px; font-weight: 600; }
+.pa-vorlagen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+/* Schätzfrage */
+.pa-quiz { border-left: 3px solid var(--pa-hoch-bg); padding: 4px 0 4px 14px; margin: 14px 0; }
+.pa-quiz .pa-regler { max-width: 420px; }
+.pa-quiz-antwort { margin: 8px 0 0; }
+
+/* Varianten-Details */
+.pa-detail { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 8px; }
+.pa-detail p { margin: 0 0 6px; font-size: 14px; }
+
+/* ---------- Karte ---------- */
+.pa-karte { margin: 12px 0 0; }
+.pa-karte svg { display: block; width: 100%; height: auto; }
+/* Grenzen: weisse Linie, immer gleich dick auf dem Bildschirm (unabhängig von der Kartengrösse) */
+.pa-karte .pa-staat { stroke: var(--pa-grenze); stroke-width: 1.3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; cursor: pointer; }
+.pa-karte .pa-staat:focus { outline: none; }
+.pa-karte .pa-staat.ist-aktiv, .pa-karte .pa-staat:focus-visible { stroke: var(--text); stroke-width: 2.5px; }
+.pa-karte[data-art="div"] [data-k="0"] { fill: var(--pa-div0); }
+.pa-karte[data-art="div"] [data-k="1"] { fill: var(--pa-div1); }
+.pa-karte[data-art="div"] [data-k="2"] { fill: var(--pa-div2); }
+.pa-karte[data-art="div"] [data-k="3"] { fill: var(--pa-div3); }
+.pa-karte[data-art="div"] [data-k="4"] { fill: var(--pa-div4); }
+.pa-karte[data-art="div"] [data-k="5"] { fill: var(--pa-div5); }
+.pa-karte[data-art="div"] [data-k="6"] { fill: var(--pa-div6); }
+.pa-karte[data-art="seq"] [data-k="0"] { fill: var(--pa-seq0); }
+.pa-karte[data-art="seq"] [data-k="1"] { fill: var(--pa-seq1); }
+.pa-karte[data-art="seq"] [data-k="2"] { fill: var(--pa-seq2); }
+.pa-karte[data-art="seq"] [data-k="3"] { fill: var(--pa-seq3); }
+.pa-karte[data-art="seq"] [data-k="4"] { fill: var(--pa-seq4); }
+.pa-karte .pa-abk { font-size: 10px; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 2.5px; stroke-linejoin: round; pointer-events: none; }
+.pa-karte .pa-inset-label { font-size: 11px; fill: var(--muted); }
+@media (max-width: 520px) { .pa-karte .pa-abk, .pa-karte .pa-inset-label { display: none; } }
+.pa-karte .pa-dc-linie { stroke: var(--muted); stroke-width: 0.8; }
+.pa-info { min-height: 3.4em; font-size: 14px; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+.pa-info b { font-weight: 600; }
+.pa-info .pa-gedaempft { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pa *, .pa-begriff::after { transition: none !important; }
+}
+
+@media print {
+  :root:root:root {
+    --pa-usa: #2a78d6; --pa-ch: #e0612b; --pa-usa-text: #1d62b5; --pa-ch-text: #b8481b;
+    --pa-g0: #3f9a8c; --pa-g1: #a3acb6; --pa-g2: #c2453d; --pa-hoch-bg: rgba(250, 195, 0, 0.17); --pa-rot: #d0493f; --pa-blau: #2a78d6;
+    --pa-div0: #1b64be; --pa-div1: #84b9f3; --pa-div2: #dcdad3; --pa-div3: #f6b9ae; --pa-div4: #ec7a6a; --pa-div5: #d23b35; --pa-div6: #8e1b1f;
+    --pa-seq0: #f3ecdc; --pa-seq1: #e2c99a; --pa-seq2: #c99d5b; --pa-seq3: #a06d2f; --pa-seq4: #6b4418; --pa-grenze: #ffffff;
+  }
+  .pa-nav, .pa-steuerung, .pa-vorlagen, .pa-form, .pa-quiz, .pa .button { display: none !important; }
+  .pa-figur, .pa-karte, .pa-zahlen, .pa-tabelle { break-inside: avoid; }
+  .pa-svg, .pa-karte svg, .pa-legende i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Mit JavaScript: Hinweise für die Fassung ohne Bedienung ausblenden */
+.pa-js [data-nur-ohne-js] { display: none; }

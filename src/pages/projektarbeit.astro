@@ -1,44 +1,70 @@
 ---
-// Projektarbeit 2 an der BFH (2026), /projektarbeit. Nur Deutsch.
+// Projektarbeit 2 an der BFH (2026), /projektarbeit: interaktives Handout. Nur Deutsch.
 // Der QR-Code auf der Schlussfolie und auf dem gedruckten Handout führt hierher: Adresse nie ändern.
-// Texte und Zahlen nur aus Bericht und Handout (Quelle des Handouts: präsentation/handout.typ im Projektordner).
+// Eigene Regeln für diese Seite: siehe CLAUDE.md, "Semester project page".
+// Texte und Zahlen nur aus Bericht, Handout (präsentation/handout.typ im Projektordner) und den zusammengefassten
+// Ergebnissen (src/data/projektarbeit/, erzeugt mit _skripte/projektarbeit-daten.py).
+// Diagramme: src/lib/projektarbeit/diagramme.js, beim Build gezeichnet und im Browser neu gezeichnet
+// (src/scripts/projektarbeit.ts); ohne JavaScript bleiben Text und Diagramme lesbar, nur die Bedienung fehlt.
 import Base from '../layouts/Base.astro';
+import Karte from '../components/projektarbeit/Karte.astro';
+import '../styles/projektarbeit.css';
+import daten from '../data/projektarbeit/daten.json';
+import { berechne, zehnerpotenz, RECHENJAHR, H2_KLASSEN, K1_KLASSEN } from '../lib/projektarbeit/pc.js';
+import {
+  histogramm, paarbalken, faktorbeitrag, faktorAnteile, gleicherBaustoff, plausibilisierung, varianten,
+  treppe, streu, kartenLegende, prozent, tausender, faktor, METRIKEN
+} from '../lib/projektarbeit/diagramme.js';
 
 const bericht = '/arbeiten/projektarbeit-bfh-einsturzwahrscheinlichkeit-bruecken.pdf';
 const handout = '/arbeiten/projektarbeit-bfh-einsturzwahrscheinlichkeit-bruecken-handout.pdf';
 const code = 'https://github.com/josija-nydegger/projektarbeit-2';
+
+const d = daten as any;
+const basis = d.varianten[0];
+const bf = d.basisfall;
+const us = d.beispiele.find((b: any) => b.datensatz === 'NBI');
+const usBeispiel = berechne({ baujahr: us.baujahr, zustandsklasse: us.zustandsklasse, baustoff: us.k9_gruppe, brueckentyp: us.k8_gruppe,
+  tragsystem: us.tragsystem, ueberfuehrung: us.k6_gruppe, spannweite: us.spannweite_m }) as any;
+const faktorK3 = d.faktoren.find((f: any) => f.id === 'k3');
+const staatenSortiert = [...d.staaten].sort((a: any, b: any) => b.ratio - a.ratio);
+const hoechste = staatenSortiert.slice(0, 5);
+const tiefste = staatenSortiert.slice(-5).reverse();
+const stahl = d.bestand.baustoff.find((z: any) => z.label === 'Stahl');
+const BESTAND = [
+  ['baustoff', 'Baustoff'], ['baujahr', 'Baujahr'], ['brueckentyp', 'Brückentyp'], ['tragsystem', 'Tragsystem'],
+  ['zustand', 'Zustand'], ['ueberfuehrung', 'Überführung'], ['spannweite', 'Spannweite']
+];
+const Pc = 'P<sub>c</sub>';
+// Baujahr-Regler: vor diesem Jahr ändert P_c nicht mehr (K1 = 9 vor 1967, Alter über 90 Jahre: H2 am Maximum)
+const jahrVon = RECHENJAHR - H2_KLASSEN[H2_KLASSEN.length - 1][0] - 1;
+const jahrBis = d.baujahre.bis;
+const jahrPos = (j: number) => `${((j - jahrVon) / (jahrBis - jahrVon) * 100).toFixed(1)}%`;
+const k1Grenzen = [K1_KLASSEN[0][0], K1_KLASSEN[K1_KLASSEN.length - 1][0]]; // 1967, 2003
 ---
 <Base
   lang="de"
   title="Vergleich der Einsturzwahrscheinlichkeit amerikanischer und Schweizer Strassenbrücken"
-  description="Projektarbeit an der Berner Fachhochschule: Einsturzwahrscheinlichkeit von 476 122 amerikanischen und 4 336 Schweizer Strassenbrücken im Vergleich, mit Bericht und Handout als PDF."
+  description="Interaktives Handout zur Projektarbeit an der Berner Fachhochschule: Einsturzwahrscheinlichkeit von 476 122 amerikanischen und 4 336 Schweizer Strassenbrücken im Vergleich, mit Rechner, Karte, Bericht und Handout."
 >
+<div class="pa">
 <h1 class="page-title">Vergleich der Einsturzwahrscheinlichkeit amerikanischer und Schweizer Strassenbrücken</h1>
 <p class="page-intro" style="margin-bottom:0">Projektarbeit 2 · BSc Bauingenieurwesen, Berner Fachhochschule · 2026<br>Betreuer: Prof. Dr. Dirk Proske</p>
 <a class="button primary" href={handout} target="_blank" rel="noopener">Handout (PDF)</a>
 <a class="button" href={bericht} target="_blank" rel="noopener">Bericht (PDF)</a>
 
-<section>
-  <h2>Zusammenfassung</h2>
-  <p>
-    Brückenbetreiber haben begrenzte Mittel und müssen entscheiden, welche Brücken sie zuerst prüfen, instand setzen oder ersetzen.
-    Von anderen Betreibern lernen kann nur, wer die Bestände mit derselben Kennzahl vergleicht.
-    Diese Arbeit verwendet dafür die Einsturzwahrscheinlichkeit P<sub>c</sub>, die Wahrscheinlichkeit, dass eine Brücke innerhalb eines Jahres einstürzt,
-    und fragt, wie sie sich bei amerikanischen und Schweizer Strassenbrücken unterscheidet – und warum.
-    Nach der Methode von Proske et al. (2020) wird P<sub>c</sub> allein aus Merkmalen der Bestandsdatenbank geschätzt:
-    ein Grundwert aus Zustand und Alter, multipliziert mit Korrekturfaktoren aus Einsturzstatistiken, etwa für Baujahr, Tragsystem und Baustoff.
-    Verglichen werden die 476&nbsp;122 Strassenbrücken des amerikanischen National Bridge Inventory (NBI 2024, ohne Durchlässe)
-    mit den 4&nbsp;336 Brücken der Schweizer Nationalstrassen aus der Datenbank KUBA des Bundesamts für Strassen (ASTRA),
-    beide mit demselben Faktorsatz und derselben Auswertung in Python.
-  </p>
-</section>
+<nav class="pa-nav" aria-label="Abschnitte">
+  <a href="#auf-einen-blick">Überblick</a><a href="#frage">Frage</a><a href="#methode">Methode</a><a href="#rechner">Rechner</a><a href="#daten">Daten</a>
+  <a href="#ergebnisse">Ergebnisse</a><a href="#belastbarkeit">Belastbarkeit</a><a href="#bundesstaaten">Bundesstaaten</a>
+  <a href="#folgerungen">Folgerungen</a><a href="#unterlagen">Unterlagen</a>
+</nav>
 
-<section>
-  <h2>Wichtigste Ergebnisse</h2>
+<section id="auf-einen-blick">
+  <h2>Auf einen Blick</h2>
   <ul class="bullets">
     <li>
       In den USA haben doppelt so viele Brücken eine hohe Einsturzwahrscheinlichkeit wie bei den Schweizer Nationalstrassen:
-      23.3&nbsp;% gegenüber 11.8&nbsp;% mit P<sub>c</sub>&nbsp;≥&nbsp;10<sup>−3</sup> pro Jahr.
+      23.3&nbsp;% gegenüber 11.8&nbsp;% mit <Fragment set:html={Pc} />&nbsp;≥&nbsp;10<sup>−3</sup> pro Jahr.
       Der Median ist in den USA dagegen nur 1.47-mal so hoch.
     </li>
     <li>
@@ -52,7 +78,295 @@ const code = 'https://github.com/josija-nydegger/projektarbeit-2';
   </ul>
 </section>
 
-<section>
+<!-- ===================================================== Frage -->
+<section id="frage">
+  <h2>Ausgangslage und Fragestellung</h2>
+  <p>
+    Brückenbetreiber haben begrenzte Mittel und müssen im Erhaltungsmanagement entscheiden, welche Brücken sie zuerst prüfen, instand setzen oder ersetzen.
+    Allein die Kunstbauten der Schweizer Nationalstrassen haben einen Wiederbeschaffungswert von rund 26.3&nbsp;Mrd. Franken;
+    in den USA war 2012 laut ASCE etwa jede neunte Brücke strukturell mangelhaft.
+    Von anderen Betreibern lernen kann nur, wer die Bestände mit derselben Kennzahl vergleicht.
+    Diese Arbeit verwendet dafür die <span class="pa-begriff" tabindex="0" data-tip="Wahrscheinlichkeit eines Einsturzes innerhalb eines Jahres. 10⁻⁴ pro Jahr = 1 zu 10 000 pro Jahr.">Einsturzwahrscheinlichkeit <Fragment set:html={Pc} /></span>,
+    die Wahrscheinlichkeit, dass eine Brücke innerhalb eines Jahres einstürzt.
+  </p>
+  <p class="pa-frage">Hauptfrage: Wie unterscheidet sich die Einsturzwahrscheinlichkeit amerikanischer und Schweizer Strassenbrücken – und warum?</p>
+  <div class="pa-zahlen">
+    <div class="pa-zahl"><b>476&nbsp;122</b>Strassenbrücken USA<span>National Bridge Inventory (NBI) 2024: ganzes öffentliches Netz, Brücken ab 6.1&nbsp;m, ohne Durchlässe</span></div>
+    <div class="pa-zahl pa-ch-rand"><b>4&nbsp;336</b>Nationalstrassenbrücken Schweiz<span>Bundesamt für Strassen (ASTRA), Datenbank KUBA: nur Nationalstrassen</span></div>
+  </div>
+</section>
+
+<!-- ===================================================== Methode -->
+<section id="methode">
+  <h2>Methode in Kürze</h2>
+  <p>
+    Statt jede Brücke statisch nachzurechnen, schätzt die Methode nach Proske et al. (2020) und dem ASTRA-Bericht
+    <Fragment set:html={Pc} /> allein aus Merkmalen, die in der Datenbank des Betreibers stehen:
+  </p>
+  <p class="pa-formel">P<sub>c</sub> = (0.7 · H<sub>1</sub>(Zustandsklasse) + 0.3 · H<sub>2</sub>(Alter)) × K<sub>1</sub> · K<sub>3</sub> · K<sub>6</sub> · K<sub>7</sub> · K<sub>8</sub> · K<sub>9</sub></p>
+  <p>
+    Der Grundwert aus Zustand und Alter wird mit Korrekturfaktoren aus Einsturzstatistiken multipliziert: Ein Faktor über 1 ist ungünstig, unter 1 günstig.
+    Fehlt eine Angabe, gilt der ungünstigste Wert (Strafwert).
+    USA und Schweiz werden mit demselben Faktorsatz und derselben Auswertung gerechnet.
+  </p>
+  <div class="pa-scroll">
+    <table class="pa-tabelle">
+      <thead><tr><th>Faktor</th><th>Merkmal</th><th>Werte im Basisfall</th></tr></thead>
+      <tbody>
+        <tr><td>Grundwert</td><td>Zustand, Alter</td><td>0.7 · H<sub>1</sub>(Zustandsklasse) + 0.3 · H<sub>2</sub>(Alter), Bereich 10<sup>−6</sup> bis 5·10<sup>−5</sup></td></tr>
+        <tr><td>K<sub>1</sub></td><td>Normjahr (NBI: Baujahr)</td><td>vor 1967: 9 · bis 1972: 6 · bis 1978: 4 · bis 1984: 2 · bis 2002: 1 · ab 2003: 0.5</td></tr>
+        <tr><td>K<sub>3</sub></td><td>Tragsystem (nur Balken)</td><td><span class="pa-begriff" tabindex="0" data-tip="Balken über mehrere Felder, statisch unbestimmt – Lasten können sich umlagern.">Durchlaufträger</span> 0.014 · Einfeld-/Gerberträger 1</td></tr>
+        <tr><td>K<sub>6</sub></td><td>Überführung</td><td>Wasser 8.7 · Verkehr 5 · Natur/Leitungen 1 · fehlend 8.7</td></tr>
+        <tr><td>K<sub>7</sub></td><td>Spannweite</td><td>0.71 bis 0.85</td></tr>
+        <tr><td>K<sub>8</sub></td><td>Brückentyp</td><td>Platte, Plattenbalken, Rahmen 0.5 · Balken 1 · Bogen 2 · Andere, Hängebrücke 3 · unbekannt 0.4</td></tr>
+        <tr><td>K<sub>9</sub></td><td>Baustoff</td><td>Beton, Verbund 1 · Stahl 5.67 · Holz, Mauerwerk, Sonstiges 6.67</td></tr>
+        <tr><td>K<sub>11</sub>, K<sub>13</sub></td><td>Robustheit, Erdbeben</td><td>1 (Robustheit in K<sub>1</sub> enthalten; Erdbeben nicht betrachtet)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Übertragung auf die amerikanischen Daten</h3>
+  <ul class="bullets">
+    <li>Jedes NBI-Merkmal wird einer Schweizer Kategorie zugeordnet (Codes nach dem FHWA Coding Guide), z.&nbsp;B. Baustoff «Steel» → Stahl, Brückentyp «Tee Beam» → Plattenbalken.</li>
+    <li>Die US-Zustandsnoten 0–9 werden in die Schweizer Zustandsklassen 1–5 umgerechnet (Umrechnung des Betreuers).</li>
+    <li><b>Wichtigste Vereinfachung:</b> Das NBI kennt kein Normjahr; K<sub>1</sub> wird deshalb mit den Schweizer Normgenerationen und dem Baujahr bestimmt.</li>
+    <li>Kontrolle: Für die ASTRA-Daten liefert die eigene Python-Auswertung dieselben Werte wie das Referenzprogramm (bis auf 17 Brücken ohne Jahresangabe).</li>
+  </ul>
+</section>
+
+<!-- ===================================================== Rechner -->
+<section id="rechner">
+  <h2>Rechner: Wie kommt <Fragment set:html={Pc} /> zustande?</h2>
+  <p>
+    Wähle die Merkmale einer Brücke. Das Diagramm zeigt, wie der Grundwert und die Faktoren sich zu <Fragment set:html={Pc} /> multiplizieren
+    und wo die Brücke in den beiden Beständen liegt (Streifen unten: Verteilung USA und Schweiz, Strich: Median).
+  </p>
+  <div class="pa-rechner" id="pa-rechner">
+    <div class="pa-vorlagen" data-nur-js hidden>
+      <button type="button" class="pa-knopf" data-vorlage="NBI">US-Beispiel: Stahlbrücke 1958</button>
+      <button type="button" class="pa-knopf" data-vorlage="ASTRA">Schweizer Beispiel: Betonbrücke 1994</button>
+    </div>
+    <form class="pa-form" data-nur-js hidden onsubmit="return false">
+      <div class="pa-feld-breit">
+        <label for="pa-baujahr">Baujahr</label>
+        <span class="pa-regler">
+          <span class="pa-skala-regler">
+            <input type="range" data-fuer="baujahr" min={jahrVon} max={jahrBis} step="1" value={us.baujahr} aria-label="Baujahr, Regler" tabindex="-1">
+            <span class="pa-skala" aria-hidden="true"><span style="left:0%">≤&nbsp;{jahrVon}</span>{k1Grenzen.map(j => <span style={`left:${jahrPos(j)}`}>{j}</span>)}<span style="left:100%">{jahrBis}</span></span>
+          </span>
+          <span class="pa-zahlfeld"><input id="pa-baujahr" type="number" name="baujahr" inputmode="numeric" min={d.baujahre.von} max={d.baujahre.bis} step="1" value={us.baujahr} placeholder="unbekannt"></span>
+        </span>
+      </div>
+      <label>Zustandsklasse
+        <select name="zustandsklasse">
+          <option value="1">1 (bester Zustand)</option><option value="2">2</option><option value="3" selected>3</option>
+          <option value="4">4</option><option value="5">5 (schlechtester)</option><option value="">unbekannt</option>
+        </select>
+      </label>
+      <label>Baustoff
+        <select name="baustoff">
+          <option>Beton</option><option>Verbund</option><option selected>Stahl</option><option>Holz/Mauerwerk</option><option value="Sonstiges">Sonstiges oder unbekannt</option>
+        </select>
+      </label>
+      <label>Brückentyp
+        <select name="brueckentyp">
+          <option>Platte</option><option>Plattenbalken</option><option selected>Balken</option><option>Rahmen</option>
+          <option>Bogen</option><option>Hängebrücke</option><option>Andere</option><option>Unbekannt</option>
+        </select>
+      </label>
+      <label>Tragsystem (nur Balken)
+        <select name="tragsystem">
+          <option selected>Einfeldträger</option><option>Gerberträger</option><option>Durchlaufträger</option>
+        </select>
+      </label>
+      <label>Überführung
+        <select name="ueberfuehrung">
+          <option selected>Wasser</option><option>Verkehr</option><option>Natur/Leitungen</option><option value="Fehlend">unbekannt</option>
+        </select>
+      </label>
+      <div class="pa-feld-breit">
+        <label for="pa-spannweite">Spannweite</label>
+        <span class="pa-regler">
+          <span class="pa-skala-regler">
+            <input type="range" data-fuer="spannweite" min="2" max="18" step="0.5" value="18" aria-label="Spannweite, Regler" tabindex="-1">
+            <span class="pa-skala" aria-hidden="true"><span style="left:0%">2</span><span style="left:25%">6</span><span style="left:62.5%">12</span><span style="left:100%">≥&nbsp;18&nbsp;m</span></span>
+          </span>
+          <span class="pa-zahlfeld"><input id="pa-spannweite" type="number" name="spannweite" inputmode="decimal" min="0.1" max="1000" step="0.1" value={us.spannweite_m} placeholder="unbekannt"><span>m</span></span>
+        </span>
+      </div>
+    </form>
+    <div class="pa-figur" data-diagramm="treppe"><Fragment set:html={treppe(usBeispiel, basis, d.bins)} /></div>
+    <p class="pa-ergebnis-text" aria-live="polite" id="pa-rechner-text">
+      <span data-nur-ohne-js>Beispiel aus dem Vortrag: amerikanische Stahlbrücke von 1958, Einfeldträger über Wasser, Zustandsklasse 3, 24.4&nbsp;m Spannweite:</span>
+      <b>P<sub>c</sub> = {zehnerpotenz(usBeispiel.pc)}</b> pro Jahr.
+    </p>
+    <p class="pa-hinweis">
+      Baujahr und Spannweite lassen sich auch eintippen; leer heisst unbekannt (ungünstigster Wert bzw. 25&nbsp;m). Eintippen lässt sich jedes Baujahr von der ältesten bis zur jüngsten Brücke im NBI ({d.baujahre.von} bis {d.baujahre.bis}); vor {jahrVon + 1} ändert sich nichts mehr (K<sub>1</sub> = 9, Alter über 90 Jahre), ab 18&nbsp;m ändert die Spannweite nichts mehr.
+      Alter gerechnet für {d.rechenjahr}. Für K<sub>1</sub> zählt in der Schweiz das Normjahr; im NBI fehlt es, deshalb gilt hier wie in der Arbeit das Baujahr.
+      K<sub>7</sub> hängt nur von der Spannweitenklasse ab und ist zwischen 12 und 18&nbsp;m am höchsten (unter 6&nbsp;m 0.71, 6–12&nbsp;m 0.72, 12–18&nbsp;m 0.85, ab 18&nbsp;m 0.82);
+      deshalb sinkt <Fragment set:html={Pc} /> bei 18&nbsp;m leicht.
+      Die Absolutwerte sind rund 30-mal zu hoch und nur relativ zu deuten.
+    </p>
+  </div>
+</section>
+
+<!-- ===================================================== Daten -->
+<section id="daten">
+  <h2>Daten: zwei verschiedene Bestände</h2>
+  <div class="pa-quiz" data-nur-js hidden id="pa-quiz">
+    <p style="margin:0"><b>Schätze zuerst:</b> Welcher Anteil der amerikanischen Brücken ist aus Stahl?</p>
+    <span class="pa-regler"><input type="range" min="0" max="100" step="1" value="10" aria-label="Schätzung in Prozent"><output>10&nbsp;%</output></span>
+    <button type="button" class="pa-knopf">Auflösen</button>
+    <p class="pa-quiz-antwort" hidden aria-live="polite"
+      data-usa={stahl.usa} data-ch={stahl.ch}></p>
+  </div>
+  <p>
+    Gegenübergestellt sind die Merkmale, die in den Grundwert und die Faktoren eingehen.
+    Die USA haben viel mehr alte Brücken und Stahlbrücken; bei den Schweizer Nationalstrassen fehlen dagegen öfter Angaben, die dann den Strafwert erhalten.
+  </p>
+  <div class="pa-steuerung" data-nur-js hidden>
+    <div class="pa-seg" role="group" aria-label="Merkmal" id="pa-bestand-wahl">
+      {BESTAND.map(([id, label], i) => <button type="button" data-bestand={id} aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>)}
+    </div>
+  </div>
+  <div class="pa-legende"><span class="pa-legende-eintrag"><i class="pa-usa-i"></i>USA (NBI)</span><span class="pa-legende-eintrag"><i class="pa-ch-i"></i>Schweiz (ASTRA)</span><span>Anteil der Brücken in Prozent</span></div>
+  <div class="pa-figur" data-diagramm="bestand"><Fragment set:html={paarbalken(d.bestand.baustoff, { label: 'Baustoff, USA und Schweiz' })} /></div>
+</section>
+
+<!-- ===================================================== Ergebnisse -->
+<section id="ergebnisse">
+  <h2>Ergebnisse</h2>
+  <div class="pa-scroll">
+    <table class="pa-tabelle">
+      <thead><tr><th>Kennwert (<Fragment set:html={Pc} /> pro Jahr)</th><th class="pa-zahl-zelle">USA (NBI)</th><th class="pa-zahl-zelle">Schweiz (ASTRA)</th><th class="pa-zahl-zelle">USA/Schweiz</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pa-begriff" tabindex="0" data-tip="Der Median ist die typische Brücke (alle nach Pc sortiert).">Median</span></td><td class="pa-zahl-zelle">{zehnerpotenz(bf.median.usa)}</td><td class="pa-zahl-zelle">{zehnerpotenz(bf.median.ch)}</td><td class="pa-zahl-zelle">{bf.median.ratio}</td></tr>
+        <tr><td><span class="pa-begriff" tabindex="0" data-tip="Der Mittelwert bestimmt die erwartete Zahl der Einstürze.">Mittelwert</span></td><td class="pa-zahl-zelle">{zehnerpotenz(bf.mittel.usa)}</td><td class="pa-zahl-zelle">{zehnerpotenz(bf.mittel.ch)}</td><td class="pa-zahl-zelle">{bf.mittel.ratio}</td></tr>
+        <tr><td>Anteil Brücken mit <Fragment set:html={Pc} /> ≥ 10<sup>−3</sup></td><td class="pa-zahl-zelle">{prozent(bf['anteil_ab_1e-3'].usa)}</td><td class="pa-zahl-zelle">{prozent(bf['anteil_ab_1e-3'].ch)}</td><td class="pa-zahl-zelle">{bf['anteil_ab_1e-3'].ratio}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Verteilung</h3>
+  <div class="pa-steuerung" data-nur-js hidden>
+    <div class="pa-seg" role="group" aria-label="Bestand" id="pa-hist-land">
+      <button type="button" data-land="beide" aria-pressed="true">Beide</button>
+      <button type="button" data-land="usa" aria-pressed="false">USA</button>
+      <button type="button" data-land="ch" aria-pressed="false">Schweiz</button>
+    </div>
+    <label class="pa-schalter"><input type="checkbox" id="pa-hist-gruppen" disabled> nach Gruppe aufteilen</label>
+  </div>
+  <div class="pa-figur" data-diagramm="histogramm"><Fragment set:html={histogramm(basis, d.bins)} /></div>
+  <div class="pa-legende" id="pa-hist-legende" hidden>
+    <span class="pa-legende-eintrag"><i class="pa-g0-i"></i>Durchlaufträger</span>
+    <span class="pa-legende-eintrag"><i class="pa-g1-i"></i>übrige ab 1973</span>
+    <span class="pa-legende-eintrag"><i class="pa-g2-i"></i>übrige vor 1973</span>
+  </div>
+  <p class="pa-quelle">Anteil der Brücken je Viertel-Zehnerpotenz; gelb: hohe Werte ab 10<sup>−3</sup> pro Jahr.</p>
+  <p>
+    <b>Was zeigt sich?</b> Beide Verteilungen liegen grösstenteils zwischen 10<sup>−6</sup> und 10<sup>−3</sup> pro Jahr.
+    Der Median ist in den USA nur 1.47-mal so hoch, ab 10<sup>−3</sup> pro Jahr liegen aber doppelt so viele Brücken.
+    Der Unterschied steckt also vor allem bei den hohen Werten.
+    {' '}<span data-nur-js hidden>Mit «nach Gruppe aufteilen» siehst du, woher sie kommen:</span>{' '}
+    Der grosse Abstand liegt bei alten Brücken ohne Durchlaufwirkung (vor 1973): 58.6&nbsp;% gegenüber 26.1&nbsp;% ab 10<sup>−3</sup>.
+  </p>
+
+  <h3>Warum? Beitrag der Faktoren</h3>
+  <p>
+    Wie viel ungünstiger jeder Faktor in den USA ist (geometrisches Mittel); zusammen {faktor(d.faktorTotal)}.
+    {' '}<span data-nur-js hidden>Tippe auf einen Faktor, um seine Werte in beiden Beständen zu sehen.</span>
+  </p>
+  <div class="pa-figur" data-diagramm="faktoren"><Fragment set:html={faktorbeitrag(d.faktoren, d.faktorTotal, 'k3')} /></div>
+  <p class="pa-hinweis" id="pa-faktor-titel">Anteile der Werte von K3 Tragsystem:</p>
+  <div class="pa-figur" data-diagramm="faktor-anteile"><Fragment set:html={faktorAnteile(faktorK3)} /></div>
+  <p>
+    Den grössten Beitrag liefern das Tragsystem (1.80) und der Baustoff (1.50): Durchlaufträger USA 19&nbsp;%, Schweiz 33&nbsp;%; Stahl USA 33&nbsp;%, Schweiz 1&nbsp;%.
+    Zustand, Alter und K<sub>1</sub> sind für die USA sogar günstiger.
+  </p>
+
+  <h3>Gleicher Baustoff</h3>
+  <div class="pa-figur" data-diagramm="baustoff"><Fragment set:html={gleicherBaustoff(d.gleicherBaustoff)} /></div>
+  <p class="pa-quelle">Median von <Fragment set:html={Pc} /> pro Jahr; Zahlen unter dem Namen: Brücken USA / Schweiz. Holz, Mauerwerk und Sonstiges sind in der Schweiz nur wenige Brücken.</p>
+  <p>Bei Beton liegt der Median der USA 1.26-mal, bei Stahl 1.03-mal so hoch wie in der Schweiz: Brücken desselben Baustoffs liegen in beiden Ländern nahe beieinander.</p>
+</section>
+
+<!-- ===================================================== Belastbarkeit -->
+<section id="belastbarkeit">
+  <h2>Wie belastbar sind die Ergebnisse?</h2>
+  <p>
+    <b>Sensitivitätsanalyse:</b> jede Annahme einzeln verändert (14 Varianten), dazu zwei ungünstige Kombinationen.
+    Der Anteil ab 10<sup>−3</sup> ist in allen Varianten in den USA höher (mindestens 1.46-mal) – robust.
+    Das Median-Verhältnis reicht von 0.65 bis 3.50, abhängig vor allem von Strafwerten, K<sub>1</sub>-Grenzen und Brückentypen.
+    Nicht geprüft: Korrelationen zwischen den Faktoren.
+  </p>
+  <div class="pa-steuerung" data-nur-js hidden>
+    <div class="pa-seg" role="group" aria-label="Kennwert" id="pa-var-kennwert">
+      <button type="button" data-kennwert="anteil" aria-pressed="true">Anteil ab 10⁻³</button>
+      <button type="button" data-kennwert="median" aria-pressed="false">Median</button>
+    </div>
+    <span class="pa-hinweis">Tippe auf eine Variante für Details.</span>
+  </div>
+  <div class="pa-figur" data-diagramm="varianten"><Fragment set:html={varianten(d.varianten, 'basisfall', 'anteil')} /></div>
+  <p class="pa-quelle">Verhältnis USA / Schweiz mit 95&nbsp;%-Vertrauensbereich; gestrichelt: Basisfall.</p>
+  <div class="pa-detail" id="pa-var-detail" aria-live="polite">
+    <p><b>Basisfall</b>: Anteil ab 10<sup>−3</sup> USA {prozent(basis.usa.anteil)}, Schweiz {prozent(basis.ch.anteil)} (× {faktor(basis.anteilRatio)}); Median × {faktor(basis.medianRatio)}.</p>
+    <div class="pa-figur" data-diagramm="variante-hist"><Fragment set:html={histogramm(basis, d.bins, { hoehe: 220 })} /></div>
+  </div>
+
+  <h3>Plausibilisierung</h3>
+  <p>
+    Gegenüber beobachteten US-Einstürzen 2000–2012 (Taricska 2014) ergibt die Methode rund 25- bis 36-mal zu viele Einstürze
+    ({tausender(d.einstuerze.berechnet)} statt {Math.round(d.einstuerze.beobachtet)} pro Jahr);
+    der ASTRA-Mittelwert liegt 30- bis 46-mal über den beobachteten Schweizer Einstürzen (Proske &amp; Gasparini 2026).
+    Die Verhältnisse stimmen aber: Stahl- gegenüber Betonbrücken beobachtet 5.7, berechnete Mediane 6.3.
+    Die Methode eignet sich deshalb nur für relative Vergleiche.
+  </p>
+  <div class="pa-figur" data-diagramm="plausi"><Fragment set:html={plausibilisierung(d.plausi)} /></div>
+  <p class="pa-quelle">Einstürze pro Brücke und Jahr in den USA; Zahl rechts: berechnet / beobachtet.</p>
+</section>
+
+<!-- ===================================================== Bundesstaaten -->
+<section id="bundesstaaten">
+  <h2>Bundesstaaten</h2>
+  <p>
+    Die USA sind nicht einheitlich. Die Karte zeigt den Median jedes Staats im Verhältnis zum ASTRA-Median (rot höher, blau tiefer).
+    Am höchsten liegt der Nordosten mit alten Brücken; {d.staatenKennwerte.unterAstra} von {d.staaten.length} Staaten und Gebieten
+    mit {prozent(d.staatenKennwerte.anteilBrueckenUnterAstra, 0)} der US-Brücken liegen unter dem ASTRA-Median.
+  </p>
+  <div class="pa-steuerung" data-nur-js hidden>
+    <label class="pa-auswahl">Farbe zeigt
+      <select id="pa-metrik">
+        {Object.entries(METRIKEN).map(([id, m]) => <option value={id}>{m.label}</option>)}
+      </select>
+    </label>
+  </div>
+  <Karte />
+  <div class="pa-legende" id="pa-karte-legende"><Fragment set:html={kartenLegende('ratio')} /></div>
+  <div class="pa-info" id="pa-info" aria-live="polite">
+    <span class="pa-gedaempft">Höchste: {hoechste.map((s: any) => `${s.name} × ${faktor(s.ratio)}`).join(', ')}.
+    Tiefste: {tiefste.map((s: any) => `${s.name} × ${faktor(s.ratio)}`).join(', ')}.</span>
+  </div>
+  <h3>Was erklärt die Unterschiede?</h3>
+  <p>
+    Je älter der Bestand und je höher der Stahlanteil, desto höher der Wert
+    (Rangkorrelation {d.staatenKennwerte.korrelation.median_alter} bzw. {d.staatenKennwerte.korrelation.anteil_stahl}).
+    {' '}<span data-nur-js hidden>Wähle oben ein Merkmal; das Diagramm zeigt es für jeden Staat gegen den Median. Ein Staat ist in Karte und Diagramm gleichzeitig markiert.</span>
+  </p>
+  <div class="pa-figur" data-diagramm="streu"><Fragment set:html={streu(d.staaten, 'alter', null)} /></div>
+  <p class="pa-quelle" id="pa-streu-text">Medianes Alter: Rangkorrelation mit dem Median {d.staatenKennwerte.korrelation.median_alter}. Jeder Punkt ein Staat oder Gebiet; gestrichelt: gleich wie ASTRA.</p>
+</section>
+
+<!-- ===================================================== Folgerungen -->
+<section id="folgerungen">
+  <h2>Folgerungen und Ausblick</h2>
+  <ul class="bullets">
+    <li><b>Für das Erhaltungsmanagement:</b> Ein Vergleich zwischen Betreibern ist möglich; die Unterschiede liegen im Bestand, und die Datenqualität bestimmt, wie genau der Vergleich ist.</li>
+    <li><b>Datenbanken angleichen:</b> im NBI das Normjahr erfassen, bei ASTRA Überführung und Baustoff vollständig erfassen.</li>
+    <li><b>Ausblick:</b> Methode an beobachteten Einstürzen kalibrieren; für K<sub>1</sub> amerikanische Normgenerationen verwenden.</li>
+  </ul>
+</section>
+
+<!-- ===================================================== Unterlagen -->
+<section id="unterlagen">
   <h2>Unterlagen</h2>
   <ul class="list">
     <li class="item">
@@ -79,5 +393,19 @@ const code = 'https://github.com/josija-nydegger/projektarbeit-2';
       <div class="tags"><a class="tag" href={code}>GitHub</a></div>
     </li>
   </ul>
+  <h3>Quellen</h3>
+  <ul class="bullets pa-hinweis">
+    <li>Proske, D.; Hostettler, S.; Friedl, H. (2020): Korrekturfaktoren der Einsturzwahrscheinlichkeit von Brücken. Beton- und Stahlbetonbau 115(2), 128–135.</li>
+    <li>Proske, D.; Sarokhan, S. (2026): Vergleich der Einsturzwahrscheinlichkeit der Brücken zweier Infrastrukturbetreiber. Beton- und Stahlbetonbau 121(2), 151–158.</li>
+    <li>Proske, D.; Standtke, R. (2025): ASTRA-Bericht 82025. Unveröffentlichter Entwurf, BFH/ASTRA.</li>
+    <li>Proske, D.; Gasparini, I. (2026): Entwicklung der Brückeneinsturzhäufigkeit in der Schweiz. Beton- und Stahlbetonbau (im Druck).</li>
+    <li>Taricska, M. R. (2014): An analysis of recent bridge failures in the United States (2000–2012). Master's thesis, The Ohio State University.</li>
+    <li>Daten: FHWA National Bridge Inventory 2024; ASTRA, Auszug aus der Datenbank KUBA; Kartengrundlage: U.S. Census Bureau 2024. Alle Diagramme: eigene Darstellung.</li>
+  </ul>
 </section>
+</div>
+
+<script>
+  import '../scripts/projektarbeit';
+</script>
 </Base>

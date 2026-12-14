@@ -233,7 +233,9 @@ try {
   const cssLinks = p => [...a.read(p).matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]).filter(h => !h.includes('katex'));
   for (const p of basePages) {
     const l = cssLinks(p);
-    ok('Design über /_astro/ mit Prüfsumme eingebunden: ' + p, l.length === 1 && /^\/_astro\/[\w.-]+\.css$/.test(l[0]) && a.has(l[0].slice(1)), l.join(' '));
+    // /projektarbeit hat zusätzlich ein eigenes Stylesheet (Ausnahme, siehe CLAUDE.md)
+    const anzahl = p === 'projektarbeit.html' ? 2 : 1;
+    ok('Design über /_astro/ mit Prüfsumme eingebunden: ' + p, l.length === anzahl && l.every(h => /^\/_astro\/[\w.-]+\.css$/.test(h) && a.has(h.slice(1))), l.join(' '));
   }
   const srcCss = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles', 'style.css'), 'utf8');
   ok('Frühere Adresse /style.css liefert das ganze Design', a.has('style.css') && a.read('style.css') === srcCss);
