@@ -49,7 +49,7 @@ const Pc = 'P<sub>c</sub>';
 <a class="button" href={bericht} target="_blank" rel="noopener">Bericht (PDF)</a>
 
 <nav class="pa-nav" aria-label="Abschnitte">
-  <a href="#frage">Frage</a><a href="#methode">Methode</a><a href="#rechner">Rechner</a><a href="#daten">Daten</a>
+  <a href="#auf-einen-blick">Überblick</a><a href="#frage">Frage</a><a href="#methode">Methode</a><a href="#rechner">Rechner</a><a href="#daten">Daten</a>
   <a href="#ergebnisse">Ergebnisse</a><a href="#belastbarkeit">Belastbarkeit</a><a href="#bundesstaaten">Bundesstaaten</a>
   <a href="#folgerungen">Folgerungen</a><a href="#unterlagen">Unterlagen</a>
 </nav>
@@ -141,9 +141,13 @@ const Pc = 'P<sub>c</sub>';
       <button type="button" class="pa-knopf" data-vorlage="ASTRA">Schweizer Beispiel: Betonbrücke 1994</button>
     </div>
     <form class="pa-form" data-nur-js hidden onsubmit="return false">
-      <label>Baujahr
-        <span class="pa-regler"><input type="range" name="baujahr" min="1900" max={d.rechenjahr} step="1" value={us.baujahr}><output>{us.baujahr}</output></span>
-      </label>
+      <div class="pa-feld-breit">
+        <label for="pa-baujahr">Baujahr</label>
+        <span class="pa-regler">
+          <input type="range" data-fuer="baujahr" min="1900" max={d.rechenjahr} step="1" value={us.baujahr} aria-label="Baujahr, Regler" tabindex="-1">
+          <span class="pa-zahlfeld"><input id="pa-baujahr" type="number" name="baujahr" inputmode="numeric" min="1800" max={d.rechenjahr} step="1" value={us.baujahr} placeholder="unbekannt"></span>
+        </span>
+      </div>
       <label>Zustandsklasse
         <select name="zustandsklasse">
           <option value="1">1 (bester Zustand)</option><option value="2">2</option><option value="3" selected>3</option>
@@ -171,9 +175,13 @@ const Pc = 'P<sub>c</sub>';
           <option selected>Wasser</option><option>Verkehr</option><option>Natur/Leitungen</option><option value="Fehlend">unbekannt</option>
         </select>
       </label>
-      <label>Spannweite
-        <span class="pa-regler"><input type="range" name="spannweite" min="2" max="100" step="0.1" value={us.spannweite_m}><output>{us.spannweite_m} m</output></span>
-      </label>
+      <div class="pa-feld-breit">
+        <label for="pa-spannweite">Spannweite</label>
+        <span class="pa-regler">
+          <input type="range" data-fuer="spannweite" min="2" max="100" step="0.5" value={us.spannweite_m} aria-label="Spannweite, Regler" tabindex="-1">
+          <span class="pa-zahlfeld"><input id="pa-spannweite" type="number" name="spannweite" inputmode="decimal" min="0.1" max="1000" step="0.1" value={us.spannweite_m} placeholder="unbekannt"><span>m</span></span>
+        </span>
+      </div>
     </form>
     <div class="pa-figur" data-diagramm="treppe"><Fragment set:html={treppe(usBeispiel, basis, d.bins)} /></div>
     <p class="pa-ergebnis-text" aria-live="polite" id="pa-rechner-text">
@@ -181,7 +189,10 @@ const Pc = 'P<sub>c</sub>';
       <b>P<sub>c</sub> = {zehnerpotenz(usBeispiel.pc)}</b> pro Jahr.
     </p>
     <p class="pa-hinweis">
+      Baujahr und Spannweite lassen sich auch eintippen; leer heisst unbekannt (ungünstigster Wert bzw. 25&nbsp;m).
       Alter gerechnet für {d.rechenjahr}. Für K<sub>1</sub> zählt in der Schweiz das Normjahr; im NBI fehlt es, deshalb gilt hier wie in der Arbeit das Baujahr.
+      K<sub>7</sub> hängt nur von der Spannweitenklasse ab und ist zwischen 12 und 18&nbsp;m am höchsten (unter 6&nbsp;m 0.71, 6–12&nbsp;m 0.72, 12–18&nbsp;m 0.85, ab 18&nbsp;m 0.82);
+      deshalb sinkt <Fragment set:html={Pc} /> bei 18&nbsp;m leicht.
       Die Absolutwerte sind rund 30-mal zu hoch und nur relativ zu deuten.
     </p>
   </div>

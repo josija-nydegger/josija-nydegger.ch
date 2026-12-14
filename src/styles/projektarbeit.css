@@ -8,7 +8,7 @@
   --pa-hoch-bg: rgba(250, 195, 0, 0.17); --pa-rot: #d0493f; --pa-blau: #2a78d6;
   --pa-div0: #1b64be; --pa-div1: #84b9f3; --pa-div2: #dcdad3; --pa-div3: #f6b9ae; --pa-div4: #ec7a6a; --pa-div5: #d23b35; --pa-div6: #8e1b1f;
   --pa-seq0: #f3ecdc; --pa-seq1: #e2c99a; --pa-seq2: #c99d5b; --pa-seq3: #a06d2f; --pa-seq4: #6b4418;
-  --pa-feld: #ffffff;
+  --pa-feld: #ffffff; --pa-grenze: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -17,7 +17,7 @@
     --pa-hoch-bg: rgba(250, 195, 0, 0.10); --pa-rot: #e8695f; --pa-blau: #5b9cf0;
     --pa-div0: #6aa8f5; --pa-div1: #3a6aa3; --pa-div2: #43423e; --pa-div3: #70423a; --pa-div4: #a3493d; --pa-div5: #d45a4b; --pa-div6: #f58377;
     --pa-seq0: #3a342a; --pa-seq1: #64522f; --pa-seq2: #8f7138; --pa-seq3: #c0964a; --pa-seq4: #ecc06a;
-    --pa-feld: #1c1c1b;
+    --pa-feld: #1c1c1b; --pa-grenze: rgba(255, 255, 255, 0.75);
   }
 }
 :root[data-theme="dark"] {
@@ -26,14 +26,31 @@
   --pa-hoch-bg: rgba(250, 195, 0, 0.10); --pa-rot: #e8695f; --pa-blau: #5b9cf0;
   --pa-div0: #6aa8f5; --pa-div1: #3a6aa3; --pa-div2: #43423e; --pa-div3: #70423a; --pa-div4: #a3493d; --pa-div5: #d45a4b; --pa-div6: #f58377;
   --pa-seq0: #3a342a; --pa-seq1: #64522f; --pa-seq2: #8f7138; --pa-seq3: #c0964a; --pa-seq4: #ecc06a;
-  --pa-feld: #1c1c1b;
+  --pa-feld: #1c1c1b; --pa-grenze: rgba(255, 255, 255, 0.75);
 }
 
 /* ---------- Text und Gliederung ---------- */
 .pa h3 { font-size: 15px; margin: 28px 0 8px; }
-.pa-nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 22px 0 0; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 13px; }
+/* Inhaltsverzeichnis: wandert mit. Schmal: Leiste oben (eine Zeile, seitlich wischbar); breit: links neben dem Text. */
+.pa-nav {
+  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: nowrap; gap: 16px; margin: 22px -20px 0; padding: 10px 20px;
+  background: var(--bg); border-bottom: 1px solid var(--border); font-size: 13px;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; white-space: nowrap;
+}
+.pa-nav::-webkit-scrollbar { display: none; }
 .pa-nav a { color: var(--muted); text-decoration: none; }
-.pa-nav a:hover { color: var(--text); }
+.pa-nav a:hover, .pa-nav a[aria-current="true"] { color: var(--text); }
+.pa-nav a[aria-current="true"] { font-weight: 600; }
+.pa section[id] { scroll-margin-top: 52px; }
+@media (min-width: 1100px) {
+  .pa-nav {
+    position: fixed; top: 120px; left: calc(50% - 340px - 190px); width: 160px; margin: 0; padding: 0;
+    flex-direction: column; gap: 0; background: none; border: 0; border-left: 1px solid var(--border); overflow: visible; white-space: normal;
+  }
+  .pa-nav a { padding: 4px 0 4px 14px; margin-left: -1px; border-left: 2px solid transparent; line-height: 1.35; }
+  .pa-nav a[aria-current="true"] { border-left-color: var(--text); }
+  .pa section[id] { scroll-margin-top: 24px; }
+}
 .pa-frage { font-weight: 600; }
 .pa-zahlen { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 6px; }
 .pa-zahl { border-top: 3px solid var(--pa-usa); padding-top: 8px; }
@@ -157,6 +174,23 @@
 .pa-regler { display: flex; align-items: center; gap: 10px; margin-top: 4px; height: 36px; }
 .pa-regler input[type="range"] { flex: 1; min-width: 0; accent-color: var(--text); }
 .pa-regler output { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 14px; }
+.pa-feld-breit { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.pa-feld-breit label { display: inline; }
+.pa-zahlfeld {
+  display: inline-flex; align-items: center; flex: 0 0 auto; width: 118px; height: 36px; padding-right: 9px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--pa-feld);
+}
+.pa-zahlfeld:focus-within { border-color: var(--accent); }
+.pa-zahlfeld:has(input[aria-invalid="true"]) { border-color: var(--pa-rot); }
+.pa-zahlfeld input {
+  flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; background: transparent; color: var(--text);
+  font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; padding: 0 4px 0 9px;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.pa-zahlfeld input::-webkit-inner-spin-button, .pa-zahlfeld input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pa-zahlfeld input:focus { outline: none; }
+.pa-zahlfeld input::placeholder { color: var(--muted); font-size: 13px; }
+.pa-zahlfeld span { font-size: 13px; color: var(--muted); margin-left: 3px; }
 .pa-ergebnis-text { font-size: 15px; margin: 10px 0 0; }
 .pa-ergebnis-text b { font-size: 20px; font-weight: 600; }
 .pa-vorlagen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -173,9 +207,10 @@
 /* ---------- Karte ---------- */
 .pa-karte { margin: 12px 0 0; }
 .pa-karte svg { display: block; width: 100%; height: auto; }
-.pa-karte .pa-staat { stroke: var(--bg); stroke-width: 0.8; cursor: pointer; transition: opacity 0.15s; }
+/* Grenzen: weisse Linie, immer gleich dick auf dem Bildschirm (unabhängig von der Kartengrösse) */
+.pa-karte .pa-staat { stroke: var(--pa-grenze); stroke-width: 1.3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; cursor: pointer; }
 .pa-karte .pa-staat:focus { outline: none; }
-.pa-karte .pa-staat.ist-aktiv, .pa-karte .pa-staat:focus-visible { stroke: var(--text); stroke-width: 2; }
+.pa-karte .pa-staat.ist-aktiv, .pa-karte .pa-staat:focus-visible { stroke: var(--text); stroke-width: 2.5px; }
 .pa-karte[data-art="div"] [data-k="0"] { fill: var(--pa-div0); }
 .pa-karte[data-art="div"] [data-k="1"] { fill: var(--pa-div1); }
 .pa-karte[data-art="div"] [data-k="2"] { fill: var(--pa-div2); }
@@ -205,7 +240,7 @@
     --pa-usa: #2a78d6; --pa-ch: #e0612b; --pa-usa-text: #1d62b5; --pa-ch-text: #b8481b;
     --pa-g0: #3f9a8c; --pa-g1: #a3acb6; --pa-g2: #c2453d; --pa-hoch-bg: rgba(250, 195, 0, 0.17); --pa-rot: #d0493f; --pa-blau: #2a78d6;
     --pa-div0: #1b64be; --pa-div1: #84b9f3; --pa-div2: #dcdad3; --pa-div3: #f6b9ae; --pa-div4: #ec7a6a; --pa-div5: #d23b35; --pa-div6: #8e1b1f;
-    --pa-seq0: #f3ecdc; --pa-seq1: #e2c99a; --pa-seq2: #c99d5b; --pa-seq3: #a06d2f; --pa-seq4: #6b4418;
+    --pa-seq0: #f3ecdc; --pa-seq1: #e2c99a; --pa-seq2: #c99d5b; --pa-seq3: #a06d2f; --pa-seq4: #6b4418; --pa-grenze: #ffffff;
   }
   .pa-nav, .pa-steuerung, .pa-vorlagen, .pa-form, .pa-quiz, .pa .button { display: none !important; }
   .pa-figur, .pa-karte, .pa-zahlen, .pa-tabelle { break-inside: avoid; }

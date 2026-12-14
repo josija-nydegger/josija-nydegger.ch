@@ -30,9 +30,11 @@ if (root) {
   const wert = (name: string) => (form?.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
   function eingaben() {
     const zk = wert('zustandsklasse');
+    // Leeres Feld = unbekannt (wie in der Arbeit: ungünstigster Wert bzw. 25 m)
+    const zahl = (name: string) => { const v = wert(name).trim().replace(',', '.'); return v === '' ? null : Number(v); };
     return {
-      baujahr: Number(wert('baujahr')), zustandsklasse: zk === '' ? null : Number(zk), baustoff: wert('baustoff'),
-      brueckentyp: wert('brueckentyp'), tragsystem: wert('tragsystem'), ueberfuehrung: wert('ueberfuehrung'), spannweite: Number(wert('spannweite'))
+      baujahr: zahl('baujahr'), zustandsklasse: zk === '' ? null : Number(zk), baustoff: wert('baustoff'),
+      brueckentyp: wert('brueckentyp'), tragsystem: wert('tragsystem'), ueberfuehrung: wert('ueberfuehrung'), spannweite: zahl('spannweite')
     };
   }
   function rechne(breite: number) {
@@ -40,13 +42,15 @@ if (root) {
     const e = eingaben();
     const trag = form.elements.namedItem('tragsystem') as HTMLSelectElement;
     trag.disabled = !['Balken', 'Plattenbalken'].includes(e.brueckentyp);
-    form.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach(r => {
-      const out = r.nextElementSibling as HTMLOutputElement;
-      out.value = r.name === 'spannweite' ? `${Number(r.value).toFixed(1).replace(/\.0$/, '')} m` : r.value;
-    });
     const res: any = berechne(e);
     const text = $('#pa-rechner-text');
-    if ('fehler' in res) { if (text) text.textContent = res.fehler; return; }
+    form.querySelectorAll<HTMLInputElement>('input[type="number"]').forEach(f => f.setAttribute('aria-invalid', 'false'));
+    if ('fehler' in res) {
+      if (text) text.textContent = res.fehler;
+      const feld = res.fehler.startsWith('Baujahr') ? 'baujahr' : res.fehler.startsWith('Spannweite') ? 'spannweite' : '';
+      if (feld) (form.elements.namedItem(feld) as HTMLInputElement).setAttribute('aria-invalid', 'true');
+      return;
+    }
     const fig = figur('treppe');
     if (fig) fig.innerHTML = treppe(res, basis, d.bins, { breite });
     const usa = anteilTiefer(res.pc, d.perzentile.usa), ch = anteilTiefer(res.pc, d.perzentile.ch);
@@ -59,9 +63,19 @@ if (root) {
     const setze = (name: string, v: unknown) => { (form.elements.namedItem(name) as HTMLInputElement).value = String(v); };
     setze('baujahr', b.baujahr); setze('zustandsklasse', b.zustandsklasse); setze('baustoff', b.k9_gruppe); setze('brueckentyp', b.k8_gruppe);
     setze('tragsystem', b.tragsystem ?? 'Einfeldträger'); setze('ueberfuehrung', b.k6_gruppe); setze('spannweite', b.spannweite_m);
+    form.querySelectorAll<HTMLInputElement>('input[data-fuer]').forEach(r => { r.value = wert(r.dataset.fuer!); });
     zeichne();
   }
-  form?.addEventListener('input', () => zeichne());
+  // Regler und Zahlenfeld gleichhalten: der Regler grob, das Feld genau (auch ausserhalb des Reglerbereichs)
+  form?.addEventListener('input', ev => {
+    const t = ev.target as HTMLInputElement;
+    if (t.dataset.fuer) (form.elements.namedItem(t.dataset.fuer) as HTMLInputElement).value = t.value;
+    else if (t.type === 'number') {
+      const regler = form.querySelector<HTMLInputElement>(`input[data-fuer="${t.name}"]`);
+      if (regler && t.value !== '' && Number.isFinite(Number(t.value))) regler.value = t.value;
+    }
+    zeichne();
+  });
   root.querySelectorAll<HTMLButtonElement>('[data-vorlage]').forEach(k => k.addEventListener('click', () => vorlage(k.dataset.vorlage!)));
 
   // ---------------------------------------------------------------- Schätzfrage
@@ -192,6 +206,30 @@ if (root) {
     if (legende) legende.innerHTML = kartenLegende(zustand.metrik);
     zeichneStreu();
   }
+
+  // ---------------------------------------------------------------- Inhaltsverzeichnis: aktuellen Abschnitt markieren
+  const nav = $('.pa-nav');
+  const links = [...(nav?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]') ?? [])];
+  const abschnitte = links.map(a => document.getElementById(a.hash.slice(1))).filter((x): x is HTMLElement => !!x);
+  let aktuell = '';
+  function markiere() {
+    // Abschnitt, dessen Anfang zuletzt über das obere Drittel des Fensters gerollt ist
+    const linie = window.innerHeight / 3;
+    let id = abschnitte[0]?.id ?? '';
+    for (const a of abschnitte) if (a.getBoundingClientRect().top <= linie) id = a.id;
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) id = abschnitte[abschnitte.length - 1]?.id ?? id;
+    if (id === aktuell) return;
+    aktuell = id;
+    for (const a of links) {
+      const an = a.hash === '#' + id;
+      if (an) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      // Leiste oben: aktiven Eintrag seitlich sichtbar halten (ohne die Seite zu verschieben)
+      if (an && nav && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+  let rollt = 0;
+  window.addEventListener('scroll', () => { cancelAnimationFrame(rollt); rollt = requestAnimationFrame(markiere); }, { passive: true });
+  markiere();
 
   let letzteBreite = 0, geplant = 0;
   new ResizeObserver(() => {
