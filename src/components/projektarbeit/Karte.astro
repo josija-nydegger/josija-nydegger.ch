@@ -1,0 +1,47 @@
+---
+// Karte der Bundesstaaten für /projektarbeit: Umrisse des U.S. Census Bureau 2024 (cb_2024_us_state_20m,
+// gemeinfrei), beim Export projiziert und vereinfacht (_skripte/projektarbeit-daten.py, karte.json).
+// Jeder Staat trägt seine Farbklasse pro Merkmal als data-Attribut; das Skript wählt nur das Merkmal (data-k).
+import karte from '../../data/projektarbeit/karte.json';
+import daten from '../../data/projektarbeit/daten.json';
+import { METRIKEN, klasseVon } from '../../lib/projektarbeit/diagramme.js';
+
+const metriken = Object.keys(METRIKEN);
+const staaten = new Map(daten.staaten.map(s => [s.fips, s]));
+const attr = (fips: string) => {
+  const s = staaten.get(fips) as any;
+  if (!s) return {};
+  return Object.fromEntries(metriken.map(m => [`data-${m}`, klasseVon(m, s[m])]));
+};
+const name = (fips: string) => (staaten.get(fips) as any)?.name ?? '';
+// Kürzel nur in grösseren Staaten (die kleinen nennt die Infozeile beim Antippen)
+const mitLabel = karte.staaten.filter(s => s.flaeche > 900 && !s.inset && s.fips !== '11');
+const dc = karte.staaten.find(s => s.fips === '11')!;
+const [dcx, dcy] = karte.dc;
+const dcPunkt = [dcx + 70, dcy + 34];
+const insetLabel: Record<string, string> = { '02': 'Alaska', '15': 'Hawaii', '72': 'Puerto Rico' };
+---
+<div class="pa-karte" data-art="div" data-metrik="ratio">
+  <svg viewBox={`0 0 ${karte.breite} ${karte.hoehe}`} role="group" aria-label="Karte der amerikanischen Bundesstaaten">
+    {karte.staaten.filter(s => s.fips !== '11').map(s => (
+      <path class="pa-staat" d={s.d} data-fips={s.fips} data-k={attr(s.fips)['data-ratio']} {...attr(s.fips)}
+        tabindex="0" role="button" aria-label={name(s.fips)}><title>{name(s.fips)}</title></path>
+    ))}
+    <path class="pa-staat" d={dc.d} data-fips="11" data-k={attr('11')['data-ratio']} {...attr('11')} aria-hidden="true" />
+    <line class="pa-dc-linie" x1={dcx} y1={dcy} x2={dcPunkt[0]} y2={dcPunkt[1]} />
+    <circle class="pa-staat" cx={dcPunkt[0]} cy={dcPunkt[1]} r="7" data-fips="11" data-k={attr('11')['data-ratio']} {...attr('11')}
+      tabindex="0" role="button" aria-label={name('11')}><title>{name('11')}</title></circle>
+    <text class="pa-abk" x={dcPunkt[0] + 11} y={dcPunkt[1] + 4}>DC</text>
+    {mitLabel.map(s => <text class="pa-abk" x={s.lx} y={s.ly + 3.5} text-anchor="middle">{(staaten.get(s.fips) as any)?.abk}</text>)}
+    {karte.staaten.filter(s => s.inset).map(s => (
+      <text class="pa-inset-label" x={s.inset![0]} y={s.inset![1] - 4}>{insetLabel[s.fips]}</text>
+    ))}
+    {karte.gebiete.map(g => (
+      <g>
+        <rect class="pa-staat" x={g.x} y={g.y} width="22" height="22" rx="3" data-fips={g.fips} data-k={attr(g.fips)['data-ratio']} {...attr(g.fips)}
+          tabindex="0" role="button" aria-label={name(g.fips)}><title>{name(g.fips)}</title></rect>
+        <text class="pa-inset-label" x={g.x + 11} y={g.y + 36} text-anchor="middle">{(staaten.get(g.fips) as any)?.abk}</text>
+      </g>
+    ))}
+  </svg>
+</div>
