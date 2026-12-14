@@ -184,8 +184,12 @@ staaten = [{"fips": z["state_code"], "name": namen[z["state_code"]], "abk": kuer
             "durchlauf": r(z["anteil_durchlauftraeger"], 3), "stahl": r(z["anteil_stahl"], 3)}
            for _, z in st.iterrows()]
 
+baujahre = pd.read_parquet(RESULTS / "pc" / "nbi_basisfall.parquet", columns=["baujahr"])["baujahr"].dropna()
+
 daten = {
     "rechenjahr": int(sk["rechenjahr"]),
+    # Bereich des Baujahrs im Rechner: älteste bis jüngste Brücke im NBI
+    "baujahre": {"von": int(baujahre.min()), "bis": int(baujahre.max())},
     "basisfall": basisfall,
     "bins": {"von": VON, "breite": BREITE, "anzahl": len(KANTEN) - 1},
     "varianten": varianten,

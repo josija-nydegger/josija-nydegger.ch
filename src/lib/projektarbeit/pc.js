@@ -7,6 +7,8 @@
 
 /** Jahr, für das das Alter gerechnet wird (wie in den Ergebnissen der Arbeit). */
 export const RECHENJAHR = 2026;
+/** Frühestes zulässiges Jahr (die älteste Brücke im NBI ist von 1697; der Rechner begrenzt enger auf die Daten). */
+export const JAHR_MIN = 1600;
 
 /** K1 menschliche Fehler: [Obergrenze (Jahr, exklusiv), Wert]; danach 0.5, unbekannt 9 (Tab. 3.21). */
 export const K1_KLASSEN = [[1967, 9], [1973, 6], [1979, 4], [1985, 2], [2003, 1]];
@@ -50,10 +52,10 @@ const klasse = (x, klassen, sonst, inklusiv) => {
 export function berechne(e) {
   const zahlOderNull = v => v === null || (typeof v === 'number' && Number.isFinite(v));
   if (!e || typeof e !== 'object') return { fehler: 'Keine Eingaben.' };
-  if (!zahlOderNull(e.baujahr) || (e.baujahr !== null && (e.baujahr < 1800 || e.baujahr > RECHENJAHR)))
-    return { fehler: `Baujahr zwischen 1800 und ${RECHENJAHR} oder unbekannt.` };
-  if (e.normjahr !== undefined && (!zahlOderNull(e.normjahr) || (e.normjahr !== null && (e.normjahr < 1800 || e.normjahr > RECHENJAHR))))
-    return { fehler: `Normjahr zwischen 1800 und ${RECHENJAHR} oder unbekannt.` };
+  if (!zahlOderNull(e.baujahr) || (e.baujahr !== null && (e.baujahr < JAHR_MIN || e.baujahr > RECHENJAHR)))
+    return { fehler: `Baujahr zwischen ${JAHR_MIN} und ${RECHENJAHR} oder unbekannt.` };
+  if (e.normjahr !== undefined && (!zahlOderNull(e.normjahr) || (e.normjahr !== null && (e.normjahr < JAHR_MIN || e.normjahr > RECHENJAHR))))
+    return { fehler: `Normjahr zwischen ${JAHR_MIN} und ${RECHENJAHR} oder unbekannt.` };
   if (e.zustandsklasse !== null && !(e.zustandsklasse in H1)) return { fehler: 'Zustandsklasse 1 bis 5 oder unbekannt.' };
   if (!zahlOderNull(e.spannweite) || (e.spannweite !== null && !(e.spannweite > 0 && e.spannweite <= 1000)))
     return { fehler: 'Spannweite grösser als 0 m oder unbekannt.' };

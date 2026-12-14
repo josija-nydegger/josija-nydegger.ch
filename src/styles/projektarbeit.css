@@ -171,10 +171,17 @@
 .pa-form label { display: block; font-size: 13px; color: var(--muted); }
 .pa-form select { margin-top: 4px; }
 .pa-form select:disabled { opacity: 0.5; }
-.pa-regler { display: flex; align-items: center; gap: 10px; margin-top: 4px; height: 36px; }
+.pa-regler { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-height: 36px; }
 .pa-regler input[type="range"] { flex: 1; min-width: 0; accent-color: var(--text); }
 .pa-regler output { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 14px; }
 .pa-feld-breit { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+/* Regler mit Klassengrenzen darunter (Spannweite: 6, 12, 18 m) */
+.pa-skala-regler { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: 10px; }
+.pa-skala-regler input[type="range"] { width: 100%; margin: 0; }
+.pa-skala { position: relative; height: 16px; margin: 0 8px; font-size: 11px; color: var(--muted); }
+.pa-skala span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.pa-skala span:last-child { transform: translateX(-100%); }
+.pa-skala span:first-child { transform: none; }
 .pa-feld-breit label { display: inline; }
 .pa-zahlfeld {
   display: inline-flex; align-items: center; flex: 0 0 auto; width: 118px; height: 36px; padding-right: 9px;
