@@ -1,0 +1,83 @@
+---
+// Projektarbeit 2 an der BFH (2026), /projektarbeit. Nur Deutsch.
+// Der QR-Code auf der Schlussfolie und auf dem gedruckten Handout führt hierher: Adresse nie ändern.
+// Texte und Zahlen nur aus Bericht und Handout (Quelle des Handouts: präsentation/handout.typ im Projektordner).
+import Base from '../layouts/Base.astro';
+
+const bericht = '/arbeiten/projektarbeit-bfh-einsturzwahrscheinlichkeit-bruecken.pdf';
+const handout = '/arbeiten/projektarbeit-bfh-einsturzwahrscheinlichkeit-bruecken-handout.pdf';
+const code = 'https://github.com/josija-nydegger/projektarbeit-2';
+---
+<Base
+  lang="de"
+  title="Vergleich der Einsturzwahrscheinlichkeit amerikanischer und Schweizer Strassenbrücken"
+  description="Projektarbeit an der Berner Fachhochschule: Einsturzwahrscheinlichkeit von 476 122 amerikanischen und 4 336 Schweizer Strassenbrücken im Vergleich, mit Bericht und Handout als PDF."
+>
+<h1 class="page-title">Vergleich der Einsturzwahrscheinlichkeit amerikanischer und Schweizer Strassenbrücken</h1>
+<p class="page-intro" style="margin-bottom:0">Projektarbeit 2 · BSc Bauingenieurwesen, Berner Fachhochschule · 2026<br>Betreuer: Prof. Dr. Dirk Proske</p>
+<a class="button primary" href={handout} target="_blank" rel="noopener">Handout (PDF)</a>
+<a class="button" href={bericht} target="_blank" rel="noopener">Bericht (PDF)</a>
+
+<section>
+  <h2>Zusammenfassung</h2>
+  <p>
+    Brückenbetreiber haben begrenzte Mittel und müssen entscheiden, welche Brücken sie zuerst prüfen, instand setzen oder ersetzen.
+    Von anderen Betreibern lernen kann nur, wer die Bestände mit derselben Kennzahl vergleicht.
+    Diese Arbeit verwendet dafür die Einsturzwahrscheinlichkeit P<sub>c</sub>, die Wahrscheinlichkeit, dass eine Brücke innerhalb eines Jahres einstürzt,
+    und fragt, wie sie sich bei amerikanischen und Schweizer Strassenbrücken unterscheidet – und warum.
+    Nach der Methode von Proske et al. (2020) wird P<sub>c</sub> allein aus Merkmalen der Bestandsdatenbank geschätzt:
+    ein Grundwert aus Zustand und Alter, multipliziert mit Korrekturfaktoren aus Einsturzstatistiken, etwa für Baujahr, Tragsystem und Baustoff.
+    Verglichen werden die 476&nbsp;122 Strassenbrücken des amerikanischen National Bridge Inventory (NBI 2024, ohne Durchlässe)
+    mit den 4&nbsp;336 Brücken der Schweizer Nationalstrassen aus der Datenbank KUBA des Bundesamts für Strassen (ASTRA),
+    beide mit demselben Faktorsatz und derselben Auswertung in Python.
+  </p>
+</section>
+
+<section>
+  <h2>Wichtigste Ergebnisse</h2>
+  <ul class="bullets">
+    <li>
+      In den USA haben doppelt so viele Brücken eine hohe Einsturzwahrscheinlichkeit wie bei den Schweizer Nationalstrassen:
+      23.3&nbsp;% gegenüber 11.8&nbsp;% mit P<sub>c</sub>&nbsp;≥&nbsp;10<sup>−3</sup> pro Jahr.
+      Der Median ist in den USA dagegen nur 1.47-mal so hoch.
+    </li>
+    <li>
+      Die Ursache ist der Bestand: In den USA gibt es viel mehr alte, statisch bestimmte Stahl- und Holzbrücken.
+      Bei gleichem Baustoff sind die Werte ähnlich; bei Beton liegt der Median der USA 1.26-mal, bei Stahl 1.03-mal so hoch wie in der Schweiz.
+    </li>
+    <li>
+      Der Anteil hoher Werte ist in allen geprüften Varianten in den USA höher; der genaue Faktor hängt aber von Annahmen ab.
+      Die Absolutwerte sind rund 30-mal zu hoch und nur relativ zu deuten.
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2>Unterlagen</h2>
+  <ul class="list">
+    <li class="item">
+      <div class="item-head">
+        <p class="item-title">Handout zum Vortrag vom 16.&nbsp;Dezember 2026</p>
+        <span class="item-year">2 Seiten</span>
+      </div>
+      <p class="item-sub">Methode, Ergebnisse, Belastbarkeit und Quellen in Kürze · PDF, 0.4&nbsp;MB</p>
+      <div class="tags"><a class="tag" href={handout} target="_blank" rel="noopener">PDF</a></div>
+    </li>
+    <li class="item">
+      <div class="item-head">
+        <p class="item-title">Bericht</p>
+        <span class="item-year">83 Seiten</span>
+      </div>
+      <p class="item-sub">Fassung vom 10.12.2026 · PDF, 7&nbsp;MB</p>
+      <div class="tags"><a class="tag" href={bericht} target="_blank" rel="noopener">PDF</a></div>
+    </li>
+    <li class="item">
+      <div class="item-head">
+        <p class="item-title">Code und Auswertung</p>
+      </div>
+      <p class="item-sub">Python-Auswertung der beiden Datenbanken, öffentliches Repository</p>
+      <div class="tags"><a class="tag" href={code}>GitHub</a></div>
+    </li>
+  </ul>
+</section>
+</Base>
