@@ -10,7 +10,7 @@ import Base from '../layouts/Base.astro';
 import Karte from '../components/projektarbeit/Karte.astro';
 import '../styles/projektarbeit.css';
 import daten from '../data/projektarbeit/daten.json';
-import { berechne, zehnerpotenz } from '../lib/projektarbeit/pc.js';
+import { berechne, zehnerpotenz, RECHENJAHR, H2_KLASSEN, K1_KLASSEN } from '../lib/projektarbeit/pc.js';
 import {
   histogramm, paarbalken, faktorbeitrag, faktorAnteile, gleicherBaustoff, plausibilisierung, varianten,
   treppe, streu, kartenLegende, prozent, tausender, faktor, METRIKEN
@@ -36,6 +36,11 @@ const BESTAND = [
   ['zustand', 'Zustand'], ['ueberfuehrung', 'Überführung'], ['spannweite', 'Spannweite']
 ];
 const Pc = 'P<sub>c</sub>';
+// Baujahr-Regler: vor diesem Jahr ändert P_c nicht mehr (K1 = 9 vor 1967, Alter über 90 Jahre: H2 am Maximum)
+const jahrVon = RECHENJAHR - H2_KLASSEN[H2_KLASSEN.length - 1][0] - 1;
+const jahrBis = d.baujahre.bis;
+const jahrPos = (j: number) => `${((j - jahrVon) / (jahrBis - jahrVon) * 100).toFixed(1)}%`;
+const k1Grenzen = [K1_KLASSEN[0][0], K1_KLASSEN[K1_KLASSEN.length - 1][0]]; // 1967, 2003
 ---
 <Base
   lang="de"
@@ -144,7 +149,10 @@ const Pc = 'P<sub>c</sub>';
       <div class="pa-feld-breit">
         <label for="pa-baujahr">Baujahr</label>
         <span class="pa-regler">
-          <input type="range" data-fuer="baujahr" min={d.baujahre.von} max={d.baujahre.bis} step="1" value={us.baujahr} aria-label="Baujahr, Regler" tabindex="-1">
+          <span class="pa-skala-regler">
+            <input type="range" data-fuer="baujahr" min={jahrVon} max={jahrBis} step="1" value={us.baujahr} aria-label="Baujahr, Regler" tabindex="-1">
+            <span class="pa-skala" aria-hidden="true"><span style="left:0%">≤&nbsp;{jahrVon}</span>{k1Grenzen.map(j => <span style={`left:${jahrPos(j)}`}>{j}</span>)}<span style="left:100%">{jahrBis}</span></span>
+          </span>
           <span class="pa-zahlfeld"><input id="pa-baujahr" type="number" name="baujahr" inputmode="numeric" min={d.baujahre.von} max={d.baujahre.bis} step="1" value={us.baujahr} placeholder="unbekannt"></span>
         </span>
       </div>
@@ -192,7 +200,7 @@ const Pc = 'P<sub>c</sub>';
       <b>P<sub>c</sub> = {zehnerpotenz(usBeispiel.pc)}</b> pro Jahr.
     </p>
     <p class="pa-hinweis">
-      Baujahr und Spannweite lassen sich auch eintippen; leer heisst unbekannt (ungünstigster Wert bzw. 25&nbsp;m). Das Baujahr reicht von der ältesten bis zur jüngsten Brücke im NBI ({d.baujahre.von} bis {d.baujahre.bis}); ab 18&nbsp;m ändert die Spannweite nichts mehr.
+      Baujahr und Spannweite lassen sich auch eintippen; leer heisst unbekannt (ungünstigster Wert bzw. 25&nbsp;m). Eintippen lässt sich jedes Baujahr von der ältesten bis zur jüngsten Brücke im NBI ({d.baujahre.von} bis {d.baujahre.bis}); vor {jahrVon + 1} ändert sich nichts mehr (K<sub>1</sub> = 9, Alter über 90 Jahre), ab 18&nbsp;m ändert die Spannweite nichts mehr.
       Alter gerechnet für {d.rechenjahr}. Für K<sub>1</sub> zählt in der Schweiz das Normjahr; im NBI fehlt es, deshalb gilt hier wie in der Arbeit das Baujahr.
       K<sub>7</sub> hängt nur von der Spannweitenklasse ab und ist zwischen 12 und 18&nbsp;m am höchsten (unter 6&nbsp;m 0.71, 6–12&nbsp;m 0.72, 12–18&nbsp;m 0.85, ab 18&nbsp;m 0.82);
       deshalb sinkt <Fragment set:html={Pc} /> bei 18&nbsp;m leicht.

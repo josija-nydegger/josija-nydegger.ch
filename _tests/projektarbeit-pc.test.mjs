@@ -59,6 +59,9 @@ chk('H1 unbekannt = Klasse 5', mit({ zustandsklasse: null }).h1, 3e-5);
 chk('H2 Alter 50 (≤ 50)', mit({ baujahr: 1976 }).h2, 5.102e-5);
 chk('H2 Alter 51', mit({ baujahr: 1975 }).h2, 6.079e-5);
 chk('H2 unbekannt', mit({ baujahr: null }).h2, 1.019e-4);
+// Baujahr-Regler beginnt bei "≤ 1935": davor ändert P_c nicht mehr (K1 = 9, Alter über 90 Jahre)
+chk('P_c 1697 = P_c 1935 (Regler ≤ 1935)', mit({ baujahr: 1697 }).pc, mit({ baujahr: 1935 }).pc);
+yes('P_c 1936 ≠ P_c 1935', mit({ baujahr: 1936 }).pc !== mit({ baujahr: 1935 }).pc);
 
 // ---------- Eingaben prüfen ----------
 for (const [name, o] of [['Baujahr in der Zukunft', { baujahr: 2030 }], ['Baujahr Text', { baujahr: '1980' }], ['Zustand 6', { zustandsklasse: 6 }],

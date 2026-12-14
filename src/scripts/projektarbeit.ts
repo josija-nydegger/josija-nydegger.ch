@@ -142,14 +142,16 @@ if (root) {
     for (const name of ['baujahr', 'spannweite']) { const r = regler(name); if (r) r.value = wert(name); }
     plane('rechner');
   }
-  // Regler und Zahlenfeld gleichhalten: der Regler grob (Spannweite nur bis 18 m, darüber ändert K7 nicht mehr),
-  // das Feld genau und auch über 18 m
+  // Regler und Zahlenfeld gleichhalten: der Regler nur im Bereich, in dem sich P_c ändert (Baujahr ab 1935,
+  // Spannweite bis 18 m), das Feld genau und auch darüber hinaus
   form?.addEventListener('input', ev => {
     const t = ev.target as HTMLInputElement;
     if (t.dataset.fuer) {
       const f = feld(t.dataset.fuer) as HTMLInputElement;
-      // Regler am rechten Anschlag bei der Spannweite: ein eingetippter Wert über 18 m bleibt stehen
-      if (!(t.dataset.fuer === 'spannweite' && t.value === t.max && Number(f.value) > Number(t.max))) f.value = t.value;
+      // Regler am Anschlag (Baujahr ≤ 1935, Spannweite ≥ 18 m): ein eingetippter Wert jenseits davon bleibt stehen,
+      // denn er ergibt dasselbe P_c
+      const v = Number(f.value), jenseits = f.value !== '' && ((t.value === t.max && v > Number(t.max)) || (t.value === t.min && v < Number(t.min)));
+      if (!jenseits) f.value = t.value;
     } else if (t.type === 'number') {
       const r = regler(t.name);
       if (r && t.value !== '' && Number.isFinite(Number(t.value))) r.value = t.value;
