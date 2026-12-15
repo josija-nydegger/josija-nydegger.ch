@@ -354,3 +354,33 @@
   .pa-u-weiter::after { animation: none; display: none; }
 }
 @media print { .pa-umfrage { display: none !important; } }
+/* Ergebnisansicht für den Beamer: /projektarbeit#live (src/scripts/umfrage.ts, beamer()) */
+.pa-live-offen, .pa-live-offen body { overflow: hidden; }
+.pa-live {
+  position: fixed; inset: 0; z-index: 1000; overflow: auto; background: var(--bg); color: var(--text);
+  padding: clamp(14px, 2.5vmin, 40px) clamp(16px, 3vw, 48px); box-sizing: border-box;
+  /* Schrift nach Breite und Höhe, damit alles auf einen Beamer (16:9 und 4:3) passt */
+  font-size: clamp(14px, min(1.25vw, 2.05vh), 24px);
+}
+.pa-live-kopf { display: flex; align-items: flex-start; gap: 24px; border-bottom: 1px solid var(--border); padding-bottom: 0.6em; margin-bottom: 1em; }
+.pa-live-kopf > div { flex: 1; }
+.pa-live-titel { margin: 0; font-size: 0.8em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.pa-live-url { margin: 0.15em 0 0; font-size: 1.9em; font-weight: 600; line-height: 1.2; }
+.pa-live-n { margin: 0; text-align: right; color: var(--muted); font-size: 0.9em; line-height: 1.1; }
+.pa-live-n b { display: block; font-size: 2.6em; color: var(--text); font-variant-numeric: tabular-nums; }
+.pa-live-zu {
+  font: inherit; font-size: 1.6em; line-height: 1; width: 1.6em; height: 1.6em; padding: 0; border: 1px solid var(--border);
+  border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
+}
+.pa-live-zu:hover { color: var(--text); border-color: var(--text); }
+.pa-live-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22em), 1fr)); gap: 1.1em 2em; }
+.pa .pa-live-frage h2, .pa-live-frage h2 { font-size: 1.05em; line-height: 1.3; margin: 0 0 0.55em; font-weight: 600; }
+.pa-live .pa-u-liste { gap: 0.3em; }
+.pa-live .pa-u-zeile { font-size: 0.9em; min-height: 2em; padding: 0.25em 0.7em; }
+/* Kräftigere Balken: Beamer zeigen helle Töne blass */
+.pa-live .pa-u-zeile::before { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.pa-live .pa-u-zeile.ist-vorne::before { background: color-mix(in srgb, var(--pa-ch) 38%, transparent); }
+.pa-live .pa-u-zeile.ist-vorne { font-weight: 600; }
+.pa-live .pa-u-meta { font-size: 0.75em; margin-top: 0.35em; min-height: 0; }
+.pa-live-status { color: var(--pa-rot); font-size: 0.8em; }
+@media print { .pa-live { display: none !important; } }

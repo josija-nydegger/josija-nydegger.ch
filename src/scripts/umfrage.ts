@@ -15,7 +15,98 @@ const SPEICHER = 'pa-umfrage-2026';
 const WEITER_NACH = 3500; // ms bis zur nächsten Frage (ohne «Bewegung reduzieren»)
 const box = document.getElementById('umfrage');
 
-if (box && Date.now() < ENDE) start(box);
+if (box && Date.now() < ENDE) {
+  start(box);
+  beamer();
+}
+
+/**
+ * Ergebnisansicht für den Beamer: /projektarbeit#live. Ganzer Bildschirm, nur die öffentlichen Ergebnisse,
+ * alle ABRUF_S Sekunden neu geladen. Stimmt nicht ab und ändert nichts am Speicher auf dem Gerät. Esc oder × schliesst.
+ */
+function beamer() {
+  let ebene: HTMLElement | null = null;
+  let abruf = 0;
+  const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+  const pruefen = () => (location.hash === '#live' ? oeffnen() : schliessen());
+  addEventListener('hashchange', pruefen);
+  pruefen();
+
+  function oeffnen() {
+    if (ebene) return;
+    ebene = document.createElement('div');
+    ebene.className = 'pa-live';
+    ebene.setAttribute('role', 'dialog');
+    ebene.setAttribute('aria-label', 'Ergebnisse der Umfrage');
+    ebene.innerHTML = `<div class="pa-live-kopf"><div><p class="pa-live-titel">Umfrage zum Vortrag · live</p>`
+      + `<p class="pa-live-url">josija-nydegger.ch/projektarbeit</p></div>`
+      + `<p class="pa-live-n"><b data-n>–</b><span data-n-text>Teilnahmen</span></p>`
+      + `<button type="button" class="pa-live-zu" aria-label="Schliessen">×</button></div>`
+      + `<div class="pa-live-raster">${OEFFENTLICH.map(f => `<section class="pa-live-frage"><h2>${esc(f.sie)}</h2>`
+        + `<div class="pa-u-liste">${f.optionen.map(([wert, label]) => `<div class="pa-u-zeile" data-frage="${f.id}" data-wert="${esc(wert)}">`
+          + `<span class="pa-u-name">${esc(f.art === 'skala' ? (wert === '1' ? `1 – ${f.links}` : wert === '5' ? `5 – ${f.rechts}` : wert) : label)}</span>`
+          + `<span class="pa-u-prozent">0&nbsp;%</span></div>`).join('')}</div>`
+        + `<p class="pa-u-meta" data-meta="${f.id}"></p></section>`).join('')}</div>`
+      + `<p class="pa-live-status" role="status"></p>`;
+    document.body.append(ebene);
+    document.documentElement.classList.add('pa-live-offen');
+    ebene.querySelector('.pa-live-zu')!.addEventListener('click', zu);
+    addEventListener('keydown', taste);
+    laden();
+    abruf = window.setInterval(laden, ABRUF_S * 1000);
+  }
+
+  function schliessen() {
+    if (!ebene) return;
+    clearInterval(abruf);
+    removeEventListener('keydown', taste);
+    ebene.remove();
+    ebene = null;
+    document.documentElement.classList.remove('pa-live-offen');
+  }
+
+  /** Schliessen und #live aus der Adresse nehmen (ohne zu springen). */
+  function zu() {
+    history.replaceState(null, '', location.pathname + location.search);
+    schliessen();
+  }
+
+  function taste(e: KeyboardEvent) {
+    if (e.key === 'Escape') zu();
+  }
+
+  async function laden() {
+    if (!ebene || document.visibilityState !== 'visible') return;
+    let daten: { teilnehmende: number; fragen: Record<string, Zaehlung> } | null = null;
+    try {
+      const r = await fetch(API, { headers: { Accept: 'application/json' } });
+      if (r.ok) daten = await r.json();
+    } catch { /* unten gemeldet */ }
+    if (!ebene) return;
+    const status = ebene.querySelector('.pa-live-status')!;
+    if (!daten) { status.textContent = 'Ergebnisse gerade nicht erreichbar – neuer Versuch in wenigen Sekunden.'; return; }
+    status.textContent = '';
+    const n = daten.teilnehmende;
+    ebene.querySelector('[data-n]')!.textContent = String(n);
+    ebene.querySelector('[data-n-text]')!.textContent = n === 1 ? 'Teilnahme' : 'Teilnahmen';
+    for (const f of OEFFENTLICH) {
+      const zaehlung = daten.fragen[f.id];
+      if (!zaehlung) continue;
+      const { summe, prozent } = anteile(zaehlung);
+      const max = Math.max(...Object.values(zaehlung));
+      ebene.querySelectorAll<HTMLElement>(`.pa-u-zeile[data-frage="${f.id}"]`).forEach(z => {
+        const wert = z.dataset.wert!;
+        z.style.setProperty('--anteil', (prozent[wert] ?? 0) + '%');
+        z.classList.toggle('ist-vorne', max > 0 && zaehlung[wert] === max);
+        z.querySelector('.pa-u-prozent')!.innerHTML = `${prozent[wert] ?? 0}&nbsp;%`;
+      });
+      const m = f.art === 'wahl' ? null : mittelwert(zaehlung);
+      ebene.querySelector(`[data-meta="${f.id}"]`)!.textContent =
+        `${summe} ${summe === 1 ? 'Antwort' : 'Antworten'}${m !== null ? ` · Durchschnitt ${m.toFixed(1)} von 5` : ''}`;
+    }
+  }
+}
 
 function start(box: HTMLElement) {
   const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;

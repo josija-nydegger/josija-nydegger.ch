@@ -57,6 +57,7 @@ Temporary audience survey on `/projektarbeit` (talk of 16.12.2026, open until 18
 - `POST /api/umfrage` `{t, f, a}`: same origin only (`Origin` header), JSON only, at most 2 KB, strict validation (`src/lib/projektarbeit/umfrage.js`), refused after the end date, at most 10 000 rows in total. Answer: counts of that question (private questions, i.e. talk rating and free text: only `ok`). No IP-based rate limit on purpose (the site does not process IPs itself).
 - `GET /api/umfrage`: counts of the public questions only (not the talk rating, not the free text), cached 2 s per data center (Cache API). The page polls every 3 s while visible (answer screen and end screen); since the audience in one room hits the same data center, D1 is read at most once per 2 s regardless of the number of phones (roughly 1 M rows read per hour at 100 participants, within the free 5 M per day).
 - Previews of pull requests use the same database: answers given there count. Delete test answers before the talk.
+- Test locally without touching the real data: `npm run build`, `npx wrangler d1 migrations apply projektarbeit-umfrage --local`, `npx wrangler dev` (local D1). Projector view of the results: `/projektarbeit#live`.
 
 Read the results (from the repo folder, logged in with `npx wrangler login`):
 
