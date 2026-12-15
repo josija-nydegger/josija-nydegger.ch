@@ -202,15 +202,6 @@ const k1Grenzen = [K1_KLASSEN[0][0], K1_KLASSEN[K1_KLASSEN.length - 1][0]]; // 1
     </form>
     <div class="pa-figur" data-diagramm="treppe"><Fragment set:html={treppe(usBeispiel, basis, d.bins)} /></div>
     <p class="pa-quelle" data-nur-ohne-js>Beispiel aus dem Vortrag: amerikanische Stahlbrücke von 1958, Einfeldträger über Wasser, Zustandsklasse 3, 24.4&nbsp;m Spannweite.</p>
-    <p class="pa-hinweis">
-      Die Linien über den Reglern zeigen <Fragment set:html={Pc} /> für jedes Baujahr bzw. jede Spannweite, alle übrigen Merkmale wie gewählt:
-      Die Methode rechnet in Klassen, darum springt der Wert an den Klassengrenzen (Baujahr: K<sub>1</sub> und Altersklassen, Spannweite: K<sub>7</sub>) und bleibt dazwischen gleich.
-      Baujahr und Spannweite lassen sich auch eintippen; leer heisst unbekannt (ungünstigster Wert bzw. 25&nbsp;m). Eintippen lässt sich jedes Baujahr von der ältesten bis zur jüngsten Brücke im NBI ({d.baujahre.von} bis {d.baujahre.bis}); vor {jahrVon + 1} ändert sich nichts mehr (K<sub>1</sub> = 9, Alter über 90 Jahre), ab 18&nbsp;m ändert die Spannweite nichts mehr.
-      Alter gerechnet für {d.rechenjahr}. Für K<sub>1</sub> zählt in der Schweiz das Normjahr; im NBI fehlt es, deshalb gilt hier wie in der Arbeit das Baujahr.
-      K<sub>7</sub> hängt nur von der Spannweitenklasse ab und ist zwischen 12 und 18&nbsp;m am höchsten (unter 6&nbsp;m 0.71, 6–12&nbsp;m 0.72, 12–18&nbsp;m 0.85, ab 18&nbsp;m 0.82);
-      deshalb sinkt <Fragment set:html={Pc} /> bei 18&nbsp;m leicht.
-      Die Absolutwerte sind rund 30-mal zu hoch und nur relativ zu deuten.
-    </p>
   </div>
 </section>
 
