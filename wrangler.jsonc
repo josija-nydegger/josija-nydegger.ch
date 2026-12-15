@@ -1,16 +1,26 @@
-// Cloudflare Workers: veröffentlicht den Astro-Build (dist/) als statische Dateien, ohne eigenen Worker-Code.
+// Cloudflare Workers: veröffentlicht den Astro-Build (dist/) als statische Dateien.
+// Eigener Worker-Code (worker/index.js) läuft nur für /api/* (vorübergehende Umfrage auf /projektarbeit, siehe CLAUDE.md);
+// alle anderen Adressen liefert Cloudflare direkt aus dist/ aus, ohne den Worker.
 // Veröffentlichen: per GitHub Action (.github/workflows/deploy.yml) bei jedem Push auf main.
 // Cloudflare liefert cv.html unter /cv aus (/cv.html → /cv) und ordner/index.html unter /ordner/ (/ordner → /ordner/),
 // unbekannte Adressen bekommen 404.html. Alte Adressen mit .html leitet public/_redirects mit 301 weiter.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "josija-nydegger",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-10",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Nur diese Adressen erreichen den Worker; alles andere sind statische Dateien wie bisher
+    "run_worker_first": ["/api/*"]
   },
+  // Umfrage auf /projektarbeit: D1-Datenbank in der EU (--jurisdiction eu), Schema in migrations/. Löschen bis 31.01.2027.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "projektarbeit-umfrage", "database_id": "d0df1d50-fdd3-40fe-a6c4-824cb423cd50", "migrations_dir": "migrations" }
+  ],
   // Eigene Domain; www leitet eine Redirect-Regel der Zone auf die Domain ohne www um
   "routes": [{ "pattern": "josija-nydegger.ch", "custom_domain": true }],
   // Keine zweite Adresse unter *.workers.dev (sonst doppelte Inhalte für Suchmaschinen).

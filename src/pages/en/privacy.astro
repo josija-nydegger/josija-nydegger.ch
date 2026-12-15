@@ -46,6 +46,18 @@ import Base from '../../layouts/Base.astro';
   <p>The tools run entirely in your browser. Inputs are not sent to any server; they are only kept in the address bar (after the <code>#</code>) so that a copied link opens the same values. The pages use your browser's local storage (<code>localStorage</code>) to remember the selected color scheme and some tool settings. This information never leaves your device and can be deleted in your browser settings.</p>
 </section>
 
+<section id="survey">
+  <h2>Semester project survey</h2>
+  <p>Until December 18, 2026, the page <a href="/projektarbeit">Projektarbeit</a> (German) runs a voluntary, anonymous survey about my talk of December 16, 2026. Your browser sends each answer to the website. Only the following is stored:</p>
+  <ul class="bullets">
+    <li>the answers you choose and, if you fill it in, the optional comment (at most 300 characters),</li>
+    <li>the minute of the answer,</li>
+    <li>a random ID that your browser creates when you start the survey. It only links your answers to each other (e.g. role and rating) and keeps the same answer from being counted twice; it does not identify you.</li>
+  </ul>
+  <p>No IP address, browser details or cookies are stored. The answers are kept in a Cloudflare database (D1) located in the EU. The page shows everyone only the totals; I am the only one who reads the comment, and it is not published. Please do not include names or contact details in it. The sole purpose is feedback on the talk and the method. The data will be deleted by January 31, 2027 at the latest.</p>
+  <p>The page uses your browser's local storage (<code>localStorage</code>) to remember the random ID and the answers you chose, so you do not take part twice and your answers are highlighted in the results; it does not store the text of your comment there. When sending, Cloudflare processes technically necessary data as with any page request (see "Hosting").</p>
+</section>
+
 <section>
   <h2>External links</h2>
   <p>Links to other websites (e.g. LinkedIn, GitHub) take you to their services, where their privacy policies apply. This website itself does not embed content from other providers, not even fonts. The only exception is the QR-Reader (see below).</p>
@@ -61,5 +73,5 @@ import Base from '../../layouts/Base.astro';
   <p>Under the Swiss Federal Act on Data Protection (FADP), you can request information about your data as well as its correction or deletion. Since the statistics do not identify individuals, I usually cannot link any data there to you. Feel free to contact me directly with any questions.</p>
 </section>
 
-<p class="page-note">Last updated: November 2026</p>
+<p class="page-note">Last updated: December 2026</p>
 </Base>

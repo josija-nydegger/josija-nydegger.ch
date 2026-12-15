@@ -108,7 +108,11 @@ try {
   const redirects = new Map((a.has('_redirects') ? a.read('_redirects') : '').split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => l.trim().split(/\s+/)).map(([from, to, code]) => [from, { to, code }]));
   for (const [from, { to, code }] of redirects) ok(`Weiterleitung ${from} → ${to}`, code === '301' && a.has(from.slice(1)) && a.has(to.slice(1) + '.html'));
   for (const u of ['/cv.html', '/en/cv.html', '/datenschutz.html', '/en/privacy.html', '/QR-tool/QR-Reader.html', '/QR-tool/QR-Streamer.html']) ok('Weiterleitung vorhanden: ' + u, redirects.has(u));
-  ok('Kein eigener Worker-Code (nur statische Dateien)', !/"main"\s*:/.test(fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8')));
+  // Eigener Worker-Code nur für /api/* (Umfrage auf /projektarbeit); alle anderen Adressen bleiben reine statische Dateien
+  const wrangler = fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8');
+  const mains = wrangler.match(/"main"\s*:\s*"([^"]*)"/);
+  ok('Worker-Code nur für /api/* (run_worker_first)', !mains || (mains[1] === 'worker/index.js' && /"run_worker_first"\s*:\s*\[\s*"\/api\/\*"\s*\]/.test(wrangler)));
+  ok('Statische Dateien wie bisher: 404-Seite und Schrägstrich-Regel', /"not_found_handling"\s*:\s*"404-page"/.test(wrangler) && /"html_handling"\s*:\s*"auto-trailing-slash"/.test(wrangler));
 
   // 3. Keine Reste aus Vorlagen (ohne die unveränderten Dateien aus public/, z. B. Tools mit eigenem JavaScript)
   const generated = builtA.filter(p => /\.(html|xml)$/.test(p) && !fs.existsSync(path.join(ROOT, 'public', p)));
