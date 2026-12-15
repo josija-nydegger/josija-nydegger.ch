@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  FRAGEN, OEFFENTLICH, ENDE, MAX_FREITEXT, MAX_BYTES, pruefeAntwort, zusammenfassen, anteile, mittelwert, anrede, leereZaehlung
+  FRAGEN, OEFFENTLICH, ENDE, ABRUF_S, CACHE_S, MAX_FREITEXT, MAX_BYTES, pruefeAntwort, zusammenfassen, anteile, mittelwert, anrede, leereZaehlung
 } from '../src/lib/projektarbeit/umfrage.js';
 import { umfrage } from '../worker/index.js';
 import worker from '../worker/index.js';
@@ -21,7 +21,8 @@ const T2 = '11111111-2222-4333-8444-555555555555';
 ok('7 Fragen', FRAGEN.length === 7);
 ok('Erste Frage: Rolle', FRAGEN[0].id === 'rolle' && FRAGEN[0].optionen.map(o => o[1]).join('|') === 'Studierende|Dozierende|Andere');
 ok('Letzte Frage: Freitext', FRAGEN[6].art === 'text');
-ok('Freitext nicht öffentlich', !OEFFENTLICH.some(f => f.art === 'text') && OEFFENTLICH.length === 6);
+ok('Freitext und Bewertung des Vortrags nicht öffentlich', OEFFENTLICH.map(f => f.id).join(',') === 'rolle,ueberraschung,vertrauen,einsatz,verbesserung');
+ok('Laufend aktualisiert: Abruf alle 3 s, Server-Cache kürzer', ABRUF_S === 3 && CACHE_S < ABRUF_S);
 ok('IDs eindeutig', new Set(FRAGEN.map(f => f.id)).size === FRAGEN.length);
 for (const f of FRAGEN) {
   ok('Werte eindeutig: ' + f.id, new Set(f.optionen.map(o => o[0])).size === f.optionen.length);
@@ -63,11 +64,11 @@ const z = zusammenfassen([
 ]);
 ok('Teilnehmende = Antworten auf die Rolle', z.teilnehmende === 4);
 ok('Alle öffentlichen Fragen mit allen Optionen', OEFFENTLICH.every(f => Object.keys(z.fragen[f.id]).length === f.optionen.length));
-ok('Freitext nie in der Zusammenfassung', !('anmerkung' in z.fragen) && !JSON.stringify(z).includes('geheim'));
+ok('Freitext und Bewertung nie in der Zusammenfassung', !('anmerkung' in z.fragen) && !('vortrag' in z.fragen) && !JSON.stringify(z).includes('geheim'));
 ok('Unbekannte Werte übergangen', z.fragen.rolle.andere === 0 && !('erfunden' in z.fragen.rolle));
 ok('Anteile', JSON.stringify(anteile(z.fragen.rolle)) === JSON.stringify({ summe: 4, prozent: { studierende: 75, dozierende: 25, andere: 0 } }));
 ok('Anteile ohne Antworten', anteile(leereZaehlung('rolle')).summe === 0 && anteile(leereZaehlung('rolle')).prozent.andere === 0);
-ok('Mittelwert Sterne', mittelwert(z.fragen.vortrag) === 4.7);
+ok('Mittelwert', mittelwert({ 1: 0, 2: 0, 3: 0, 4: 1, 5: 2 }) === 4.7);
 ok('Mittelwert ohne Antworten', mittelwert(leereZaehlung('vortrag')) === null);
 ok('Anrede', anrede({ rolle: 'studierende' }) === 'du' && anrede({ rolle: 'dozierende' }) === 'sie' && anrede({}) === 'sie' && anrede(null) === 'sie');
 
@@ -99,7 +100,9 @@ j = await r.json();
 ok('POST: zweite Antwort derselben Teilnahme ändert nichts', j.zaehlung.studierende === 1 && j.zaehlung.andere === 0);
 r = await post({ t: T2, f: 'rolle', a: 'andere' });
 ok('POST: andere Teilnahme zählt', (await r.json()).zaehlung.andere === 1);
-await post({ t: T, f: 'vortrag', a: '5' });
+r = await post({ t: T, f: 'vortrag', a: '5' });
+j = await r.json();
+ok('POST Bewertung: gespeichert, aber nur ok, keine Zählung', r.status === 200 && j.ok && !('zaehlung' in j));
 r = await post({ t: T, f: 'anmerkung', a: 'Nur für den Autor' });
 j = await r.json();
 ok('POST Freitext: nur ok, keine Zählung', r.status === 200 && j.ok && !('zaehlung' in j));
@@ -119,9 +122,9 @@ ok('PUT: 405', (await umfrage(new Request(URL0, { method: 'PUT', body: 'x' }), e
 
 r = await umfrage(new Request(URL0), env, null, VOR);
 j = await r.json();
-ok('GET: Zählungen ohne Freitext', r.status === 200 && j.teilnehmende === 2 && j.fragen.vortrag['5'] === 1 && !JSON.stringify(j).includes('Nur für den Autor') && !('anmerkung' in j.fragen), JSON.stringify(j));
+ok('GET: Zählungen ohne Freitext und Bewertung', r.status === 200 && j.teilnehmende === 2 && j.fragen.rolle.andere === 1 && !JSON.stringify(j).includes('Nur für den Autor') && !('anmerkung' in j.fragen) && !('vortrag' in j.fragen), JSON.stringify(j));
 ok('GET: keine Kennungen', !JSON.stringify(j).includes(T) && !JSON.stringify(j).includes(T2));
-ok('GET: JSON, kurz zwischengespeichert', /application\/json/.test(r.headers.get('Content-Type')) && r.headers.get('Cache-Control') === 'public, max-age=10');
+ok('GET: JSON, kurz zwischengespeichert', /application\/json/.test(r.headers.get('Content-Type')) && r.headers.get('Cache-Control') === 'public, max-age=2');
 
 // Obergrenze
 const voll = neueDb();

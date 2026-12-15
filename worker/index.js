@@ -1,10 +1,10 @@
 // Worker der Website: läuft NUR für /api/* (wrangler.jsonc: assets.run_worker_first). Alle übrigen Adressen liefert
 // Cloudflare wie bisher direkt als statische Dateien aus (dist/, _redirects, _headers, 404-Seite), ohne diesen Code.
 // Einzige Aufgabe: die vorübergehende Umfrage auf /projektarbeit (bis 18.12.2026, siehe CLAUDE.md und _docs/hosting.md).
-//   POST /api/umfrage  eine Antwort speichern { t, f, a }; Antwort: Zählung dieser Frage (Freitext: nur ok)
-//   GET  /api/umfrage  Zählungen aller Fragen ohne Freitext
+//   POST /api/umfrage  eine Antwort speichern { t, f, a }; Antwort: Zählung dieser Frage (private Fragen: nur ok)
+//   GET  /api/umfrage  Zählungen aller öffentlichen Fragen (ohne Bewertung des Vortrags und Freitext)
 // Gespeichert in D1 (Binding DB): nur Kennung des Geräts (Zufallswert), Frage, Antwort und Minute. Keine IP, kein Browser, keine Cookies.
-import { pruefeAntwort, zusammenfassen, leereZaehlung, ENDE, MAX_BYTES, MAX_ANTWORTEN } from '../src/lib/projektarbeit/umfrage.js';
+import { pruefeAntwort, zusammenfassen, leereZaehlung, istOeffentlich, OEFFENTLICH, ENDE, MAX_BYTES, MAX_ANTWORTEN, CACHE_S } from '../src/lib/projektarbeit/umfrage.js';
 
 const PFAD = '/api/umfrage';
 
@@ -16,9 +16,11 @@ function json(daten, status = 200, extra = {}) {
 }
 const fehler = (status, text, extra) => json({ ok: false, fehler: text }, status, extra);
 
-/** Zählung aller öffentlichen Fragen (ohne Freitext). */
+/** Zählung aller öffentlichen Fragen (private Fragen werden gar nicht gelesen). */
 async function alleZaehlungen(db) {
-  const { results } = await db.prepare("SELECT frage, wert, COUNT(*) AS n FROM antworten WHERE frage != 'anmerkung' GROUP BY frage, wert").all();
+  const ids = OEFFENTLICH.map(f => f.id);
+  const { results } = await db.prepare(`SELECT frage, wert, COUNT(*) AS n FROM antworten WHERE frage IN (${ids.map((_, i) => '?' + (i + 1)).join(', ')}) GROUP BY frage, wert`)
+    .bind(...ids).all();
   return zusammenfassen(results);
 }
 
@@ -46,7 +48,7 @@ async function speichern(request, env, jetzt) {
   // Pro Gerät und Frage zählt die erste Antwort; Wiederholungen ändern nichts
   await db.prepare('INSERT INTO antworten (teilnahme, frage, wert, zeit) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (teilnahme, frage) DO NOTHING')
     .bind(p.teilnahme, p.frage, p.wert, zeit).run();
-  if (p.frage === 'anmerkung') return json({ ok: true });
+  if (!istOeffentlich(p.frage)) return json({ ok: true });
   const { results } = await db.prepare('SELECT wert, COUNT(*) AS n FROM antworten WHERE frage = ?1 GROUP BY wert').bind(p.frage).all();
   const zaehlung = leereZaehlung(p.frage);
   for (const z of results) if (Object.hasOwn(zaehlung, z.wert)) zaehlung[z.wert] = Number(z.n);
@@ -54,14 +56,14 @@ async function speichern(request, env, jetzt) {
 }
 
 async function lesen(request, env, ctx) {
-  // Kurz zwischengespeichert (10 s pro Rechenzentrum): viele gleichzeitige Abrufe lesen die Datenbank nur einmal
+  // Kurz zwischengespeichert (CACHE_S pro Rechenzentrum): viele gleichzeitige Abrufe lesen die Datenbank nur einmal
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const schluessel = new Request(new URL(PFAD, request.url).toString(), { method: 'GET' });
   if (cache) {
     const treffer = await cache.match(schluessel);
     if (treffer) return treffer;
   }
-  const antwort = json({ ok: true, ...(await alleZaehlungen(env.DB)) }, 200, { 'Cache-Control': 'public, max-age=10' });
+  const antwort = json({ ok: true, ...(await alleZaehlungen(env.DB)) }, 200, { 'Cache-Control': `public, max-age=${CACHE_S}` });
   if (cache && ctx) ctx.waitUntil(cache.put(schluessel, antwort.clone()));
   return antwort;
 }
