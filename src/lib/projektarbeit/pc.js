@@ -77,7 +77,8 @@ export function berechne(e) {
     { id: 'k1', wert: k1 },
     { id: 'k3', wert: mitK3 ? K3[e.tragsystem] : 1 },
     { id: 'k6', wert: K6[e.ueberfuehrung] },
-    { id: 'k7', wert: 0.7 + 5 * klasse(spannweite, H3_KLASSEN, H3_SONST, false) },
+    // K7 = 0.7 + 5 · H3, auf 4 Nachkommastellen gerundet (sonst Rundungsreste wie 0.7234999999999999)
+    { id: 'k7', wert: Math.round((0.7 + 5 * klasse(spannweite, H3_KLASSEN, H3_SONST, false)) * 1e4) / 1e4 },
     { id: 'k8', wert: K8[e.brueckentyp] },
     { id: 'k9', wert: K9[e.baustoff] }
   ];

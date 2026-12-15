@@ -298,7 +298,7 @@ export function treppe(res, basis, bins, { breite = 640, logs = null } = {}) {
   schritte.forEach((st, i) => {
     const y0 = i * zh, ym = breitLayout ? y0 + zh / 2 + 2 : y0 + 26;
     const xn = x(logs ? logs[i] : log(st.wert));
-    const lbl = st.f === undefined ? st.label : `${st.label} <tspan class="pa-fett">× ${st.f}</tspan>`;
+    const lbl = st.f === undefined ? st.label : `${st.label} <tspan class="pa-fett">× ${+st.f.toPrecision(4)}</tspan>`;
     s += text(breitLayout ? LBL - 4 : 0, breitLayout ? ym + 4 : y0 + 12, lbl, `class="pa-label" ${breitLayout ? 'text-anchor="end"' : ''}`);
     if (vorher !== null) {
       const kl = st.f > 1 ? 'pa-pfeil-hoeher' : st.f < 1 ? 'pa-pfeil-tiefer' : 'pa-pfeil-gleich';

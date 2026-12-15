@@ -53,6 +53,7 @@ chk('K7 6 m', f(mit({ spannweite: 6 }), 'k7'), 0.7235);
 chk('K7 12–18 m (max.)', f(mit({ spannweite: 17 }), 'k7'), 0.8455);
 chk('K7 ab 18 m', f(mit({ spannweite: 18 }), 'k7'), 0.819);
 chk('K7 unbekannt = 25 m', f(mit({ spannweite: null }), 'k7'), 0.819);
+yes('K7 ohne Rundungsreste (0.7115, 0.7235, 0.8455, 0.819)', [3, 7, 13, 20].map(sw => String(f(mit({ spannweite: sw }), 'k7'))).join() === '0.7115,0.7235,0.8455,0.819');
 chk('Grundwert min. (Klasse 1, Alter 0)', mit({ zustandsklasse: 1, baujahr: 2026 }).grundwert, 0.7e-6 + 0.3 * 1.128e-6);
 chk('Grundwert max. (Klasse 5, alt)', mit({ zustandsklasse: 5, baujahr: 1900 }).grundwert, 0.7 * 3e-5 + 0.3 * 1.019e-4);
 chk('H1 unbekannt = Klasse 5', mit({ zustandsklasse: null }).h1, 3e-5);
