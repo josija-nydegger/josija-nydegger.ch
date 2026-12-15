@@ -13,7 +13,7 @@ import daten from '../data/projektarbeit/daten.json';
 import { berechne, zehnerpotenz, anteilTiefer, RECHENJAHR, H2_KLASSEN, K1_KLASSEN } from '../lib/projektarbeit/pc.js';
 import {
   histogramm, paarbalken, faktorbeitrag, faktorAnteile, gleicherBaustoff, plausibilisierung, varianten,
-  treppe, streu, kartenLegende, ergebnisHtml, prozent, tausender, faktor, METRIKEN
+  treppe, streu, kartenLegende, ergebnisHtml, ohneEinfluss, prozent, tausender, faktor, METRIKEN
 } from '../lib/projektarbeit/diagramme.js';
 
 const bericht = '/arbeiten/projektarbeit-bfh-einsturzwahrscheinlichkeit-bruecken.pdf';
@@ -308,7 +308,7 @@ const k1Grenzen = [K1_KLASSEN[0][0], K1_KLASSEN[K1_KLASSEN.length - 1][0]]; // 1
     <span class="pa-hinweis">Tippe auf eine Variante für Details.</span>
   </div>
   <div class="pa-figur" data-diagramm="varianten"><Fragment set:html={varianten(d.varianten, 'basisfall', 'anteil')} /></div>
-  <p class="pa-quelle">Verhältnis USA / Schweiz mit 95&nbsp;%-Vertrauensbereich; gestrichelt: Basisfall.</p>
+  <p class="pa-quelle">Verhältnis USA / Schweiz mit 95&nbsp;%-Vertrauensbereich; gestrichelt: Basisfall. Ohne Einfluss auf Median und Anteil und darum weggelassen (wie im Bericht): {ohneEinfluss(d.varianten).map((v: any) => v.label).join(', ')}.</p>
   <div class="pa-detail" id="pa-var-detail" aria-live="polite">
     <p><b>Basisfall</b>: Anteil ab 10<sup>−3</sup> USA {prozent(basis.usa.anteil)}, Schweiz {prozent(basis.ch.anteil)} (× {faktor(basis.anteilRatio)}); Median × {faktor(basis.medianRatio)}.</p>
     <div class="pa-figur" data-diagramm="variante-hist"><Fragment set:html={histogramm(basis, d.bins, { hoehe: 220 })} /></div>

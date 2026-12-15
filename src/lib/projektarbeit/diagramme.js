@@ -206,33 +206,59 @@ export function plausibilisierung(rows, { breite = 640 } = {}) {
 
 // ------------------------------------------------------------------ Varianten (Belastbarkeit)
 /** Verhältnis USA / Schweiz mit 95 %-Vertrauensbereich für alle Varianten. */
+/** Varianten ohne Einfluss auf Median und Anteil (gleiche Verhältnisse wie der Basisfall); im Bericht (Tab. 23) weggelassen. */
+export const ohneEinfluss = liste => liste.filter((v, i) => i > 0 && v.medianRatio === liste[0].medianRatio && v.anteilRatio === liste[0].anteilRatio);
+
+/** Text auf höchstens zwei Zeilen umbrechen (an Leerzeichen). */
+function zweiZeilen(t, zeichen) {
+  if (t.length <= zeichen) return [t];
+  const worte = t.split(' ');
+  let erste = '';
+  while (worte.length && (erste + ' ' + worte[0]).trim().length <= zeichen) erste = (erste + ' ' + worte.shift()).trim();
+  return erste ? [erste, worte.join(' ')] : [t];
+}
+
+/**
+ * Verhältnis USA / Schweiz mit 95 %-Vertrauensbereich für alle Varianten mit Einfluss (wie Tabelle 23 im Bericht).
+ * Breit: Namen rechtsbündig links; schmal (Handy): Namen links auf bis zu zwei Zeilen, Punkte rechts daneben.
+ * Die Achse passt sich dem Kennwert an (Anteil 0.8 bis 8, Median 0.5 bis 4.5).
+ */
 export function varianten(liste, aktiv, kennwert = 'anteil', { breite = 640 } = {}) {
+  const ohne = new Set(ohneEinfluss(liste).map(v => v.id));
+  const zeilen = liste.filter(v => !ohne.has(v.id));
   const breitLayout = breite >= 520;
-  const LBL = breitLayout ? 200 : 0, R = 44, zh = breitLayout ? 24 : 36;
-  const B = breite - LBL - R - 8, von = log(0.5), bis = log(8);
+  const LBL = breitLayout ? 200 : Math.round(breite * 0.42), R = breitLayout ? 44 : 34, zh = breitLayout ? 26 : 36;
+  const [lo, hi, ticks] = kennwert === 'anteil' ? [0.8, 8, [1, 2, 4, 8]] : [0.5, 4.5, [0.5, 1, 2, 4]];
+  const B = breite - LBL - R - 8, von = log(lo), bis = log(hi);
   const x = v => LBL + 8 + (log(v) - von) / (bis - von) * B;
   const key = kennwert === 'anteil' ? ['anteilRatio', 'anteilVb'] : ['medianRatio', 'medianVb'];
   const basis = liste[0];
-  const H = liste.length * zh + 26;
+  const unten = zeilen.length * zh;
+  const H = unten + 26;
   let s = '';
-  for (const v of [0.5, 1, 2, 4, 8]) {
-    s += `<line class="${v === 1 ? 'pa-achslinie' : 'pa-gitter'}" x1="${r1(x(v))}" x2="${r1(x(v))}" y1="0" y2="${liste.length * zh}"/>`;
-    s += text(x(v), liste.length * zh + 16, v === 1 ? 'gleich' : (v < 1 ? '' : '× ') + v, 'class="pa-achse" text-anchor="middle"');
+  for (const v of ticks) {
+    s += `<line class="${v === 1 ? 'pa-achslinie' : 'pa-gitter'}" x1="${r1(x(v))}" x2="${r1(x(v))}" y1="0" y2="${unten}"/>`;
+    s += text(x(v), unten + 16, v === 1 ? 'gleich' : '× ' + v, 'class="pa-achse" text-anchor="middle"');
   }
-  s += `<line class="pa-referenz" x1="${r1(x(basis[key[0]]))}" x2="${r1(x(basis[key[0]]))}" y1="0" y2="${liste.length * zh}"/>`;
-  liste.forEach((v, i) => {
-    const y0 = i * zh, ym = breitLayout ? y0 + zh / 2 : y0 + 26;
-    const ohne = i > 0 && v.medianRatio === basis.medianRatio && v.anteilRatio === basis.anteilRatio;
-    s += `<g class="pa-klick${v.id === aktiv ? ' ist-aktiv' : ''}${ohne ? ' pa-ohne' : ''}" data-variante="${v.id}" tabindex="0" role="button" aria-pressed="${v.id === aktiv}">`;
+  s += `<line class="pa-referenz" x1="${r1(x(basis[key[0]]))}" x2="${r1(x(basis[key[0]]))}" y1="0" y2="${unten}"/>`;
+  const zeichen = Math.max(10, Math.floor((LBL - 8) / 6.6));
+  zeilen.forEach((v, i) => {
+    const y0 = i * zh, ym = y0 + zh / 2;
+    s += `<g class="pa-klick${v.id === aktiv ? ' ist-aktiv' : ''}" data-variante="${v.id}" tabindex="0" role="button" aria-pressed="${v.id === aktiv}">`;
     s += `<rect class="pa-zeile" x="0" y="${y0}" width="${breite}" height="${zh}"/>`;
-    s += text(breitLayout ? LBL - 6 : 2, breitLayout ? ym + 4 : y0 + 13, esc(v.label) + (ohne ? ' (kein Einfluss)' : ''), `class="pa-label${i === 0 ? ' pa-fett' : ''}" ${breitLayout ? 'text-anchor="end"' : ''}`);
+    const kl = `class="pa-label${i === 0 ? ' pa-fett' : ''}"`;
+    if (breitLayout) s += text(LBL - 6, ym + 4, esc(v.label), `${kl} text-anchor="end"`);
+    else {
+      const z = zweiZeilen(v.label, zeichen);
+      z.forEach((t, k) => { s += text(2, ym + 4 + (k - (z.length - 1) / 2) * 14, esc(t), kl); });
+    }
     const [a, b] = v[key[1]];
     s += `<line class="pa-vb" x1="${r1(x(a))}" x2="${r1(x(b))}" y1="${ym}" y2="${ym}"/>`;
     s += `<circle class="pa-punkt" cx="${r1(x(v[key[0]]))}" cy="${ym}" r="4.5">${titel(`${v.label}: ${faktor(v[key[0]])} (95 % VB ${faktor(a)} bis ${faktor(b)})`)}</circle>`;
-    s += text(x(b) + 6, ym + 4, faktor(v[key[0]]), 'class="pa-klein"');
+    s += text(Math.min(x(b) + 5, breite - 2), ym + 4, faktor(v[key[0]]), `class="pa-klein" ${x(b) + 5 > breite - R + 6 ? 'text-anchor="end"' : ''}`);
     s += '</g>';
   });
-  return svg(breite, H, s, `Verhältnis USA zu Schweiz (${kennwert === 'anteil' ? 'Anteil ab 10⁻³' : 'Median'}) in allen Varianten`);
+  return svg(breite, H, s, `Verhältnis USA zu Schweiz (${kennwert === 'anteil' ? 'Anteil ab 10⁻³' : 'Median'}) in den Varianten`);
 }
 
 // ------------------------------------------------------------------ Rechner: Faktor-Treppe
