@@ -10,10 +10,10 @@ import Base from '../layouts/Base.astro';
 import Karte from '../components/projektarbeit/Karte.astro';
 import '../styles/projektarbeit.css';
 import daten from '../data/projektarbeit/daten.json';
-import { berechne, zehnerpotenz, RECHENJAHR, H2_KLASSEN, K1_KLASSEN } from '../lib/projektarbeit/pc.js';
+import { berechne, zehnerpotenz, anteilTiefer, RECHENJAHR, H2_KLASSEN, K1_KLASSEN } from '../lib/projektarbeit/pc.js';
 import {
   histogramm, paarbalken, faktorbeitrag, faktorAnteile, gleicherBaustoff, plausibilisierung, varianten,
-  treppe, streu, kartenLegende, prozent, tausender, faktor, METRIKEN
+  treppe, streu, kartenLegende, ergebnisHtml, prozent, tausender, faktor, METRIKEN
 } from '../lib/projektarbeit/diagramme.js';
 
 const bericht = '/arbeiten/projektarbeit-bfh-einsturzwahrscheinlichkeit-bruecken.pdf';
@@ -141,6 +141,7 @@ const k1Grenzen = [K1_KLASSEN[0][0], K1_KLASSEN[K1_KLASSEN.length - 1][0]]; // 1
     und wo die Brücke in den beiden Beständen liegt (Streifen unten: Verteilung USA und Schweiz, Strich: Median).
   </p>
   <div class="pa-rechner" id="pa-rechner">
+    <div class="pa-resultat" id="pa-rechner-text" aria-live="polite"><Fragment set:html={ergebnisHtml(usBeispiel.pc, anteilTiefer(usBeispiel.pc, d.perzentile.usa), anteilTiefer(usBeispiel.pc, d.perzentile.ch))} /></div>
     <div class="pa-vorlagen" data-nur-js hidden>
       <button type="button" class="pa-knopf" data-vorlage="NBI">US-Beispiel: Stahlbrücke 1958</button>
       <button type="button" class="pa-knopf" data-vorlage="ASTRA">Schweizer Beispiel: Betonbrücke 1994</button>
@@ -150,6 +151,7 @@ const k1Grenzen = [K1_KLASSEN[0][0], K1_KLASSEN[K1_KLASSEN.length - 1][0]]; // 1
         <label for="pa-baujahr">Baujahr</label>
         <span class="pa-regler">
           <span class="pa-skala-regler">
+            <span class="pa-kurve" data-kurve="baujahr" aria-hidden="true"></span>
             <input type="range" data-fuer="baujahr" min={jahrVon} max={jahrBis} step="1" value={us.baujahr} aria-label="Baujahr, Regler" tabindex="-1">
             <span class="pa-skala" aria-hidden="true"><span style="left:0%">≤&nbsp;{jahrVon}</span>{k1Grenzen.map(j => <span style={`left:${jahrPos(j)}`}>{j}</span>)}<span style="left:100%">{jahrBis}</span></span>
           </span>
@@ -187,6 +189,7 @@ const k1Grenzen = [K1_KLASSEN[0][0], K1_KLASSEN[K1_KLASSEN.length - 1][0]]; // 1
         <label for="pa-spannweite">Spannweite</label>
         <span class="pa-regler">
           <span class="pa-skala-regler">
+            <span class="pa-kurve" data-kurve="spannweite" aria-hidden="true"></span>
             <input type="range" data-fuer="spannweite" min="2" max="18" step="0.5" value="18" aria-label="Spannweite, Regler" tabindex="-1">
             <span class="pa-skala" aria-hidden="true"><span style="left:0%">2</span><span style="left:25%">6</span><span style="left:62.5%">12</span><span style="left:100%">≥&nbsp;18&nbsp;m</span></span>
           </span>
@@ -195,11 +198,10 @@ const k1Grenzen = [K1_KLASSEN[0][0], K1_KLASSEN[K1_KLASSEN.length - 1][0]]; // 1
       </div>
     </form>
     <div class="pa-figur" data-diagramm="treppe"><Fragment set:html={treppe(usBeispiel, basis, d.bins)} /></div>
-    <p class="pa-ergebnis-text" aria-live="polite" id="pa-rechner-text">
-      <span data-nur-ohne-js>Beispiel aus dem Vortrag: amerikanische Stahlbrücke von 1958, Einfeldträger über Wasser, Zustandsklasse 3, 24.4&nbsp;m Spannweite:</span>
-      <b>P<sub>c</sub> = {zehnerpotenz(usBeispiel.pc)}</b> pro Jahr.
-    </p>
+    <p class="pa-quelle" data-nur-ohne-js>Beispiel aus dem Vortrag: amerikanische Stahlbrücke von 1958, Einfeldträger über Wasser, Zustandsklasse 3, 24.4&nbsp;m Spannweite.</p>
     <p class="pa-hinweis">
+      Die Linien über den Reglern zeigen <Fragment set:html={Pc} /> für jedes Baujahr bzw. jede Spannweite, alle übrigen Merkmale wie gewählt:
+      Die Methode rechnet in Klassen, darum springt der Wert an den Klassengrenzen (Baujahr: K<sub>1</sub> und Altersklassen, Spannweite: K<sub>7</sub>) und bleibt dazwischen gleich.
       Baujahr und Spannweite lassen sich auch eintippen; leer heisst unbekannt (ungünstigster Wert bzw. 25&nbsp;m). Eintippen lässt sich jedes Baujahr von der ältesten bis zur jüngsten Brücke im NBI ({d.baujahre.von} bis {d.baujahre.bis}); vor {jahrVon + 1} ändert sich nichts mehr (K<sub>1</sub> = 9, Alter über 90 Jahre), ab 18&nbsp;m ändert die Spannweite nichts mehr.
       Alter gerechnet für {d.rechenjahr}. Für K<sub>1</sub> zählt in der Schweiz das Normjahr; im NBI fehlt es, deshalb gilt hier wie in der Arbeit das Baujahr.
       K<sub>7</sub> hängt nur von der Spannweitenklasse ab und ist zwischen 12 und 18&nbsp;m am höchsten (unter 6&nbsp;m 0.71, 6–12&nbsp;m 0.72, 12–18&nbsp;m 0.85, ab 18&nbsp;m 0.82);

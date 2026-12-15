@@ -3,7 +3,7 @@
 // src/compute_pc.py des Projekts), die Faktortabelle des Handouts (Abschnitt 2) und die exportierten Daten.
 // Start: node _tests/projektarbeit-pc.test.mjs
 import fs from 'node:fs';
-import { berechne, anteilTiefer, zehnerpotenz, K9, K8, K6, K3 } from '../src/lib/projektarbeit/pc.js';
+import { berechne, anteilTiefer, zehnerpotenz, verlauf, K9, K8, K6, K3 } from '../src/lib/projektarbeit/pc.js';
 
 let fails = 0;
 const chk = (name, got, exp, tol = 1e-9) => {
@@ -62,6 +62,14 @@ chk('H2 unbekannt', mit({ baujahr: null }).h2, 1.019e-4);
 // Baujahr-Regler beginnt bei "≤ 1935": davor ändert P_c nicht mehr (K1 = 9, Alter über 90 Jahre)
 chk('P_c 1697 = P_c 1935 (Regler ≤ 1935)', mit({ baujahr: 1697 }).pc, mit({ baujahr: 1935 }).pc);
 yes('P_c 1936 ≠ P_c 1935', mit({ baujahr: 1936 }).pc !== mit({ baujahr: 1935 }).pc);
+
+// ---------- Stufenkurven über den Reglern ----------
+const kurve = verlauf(basis, 'baujahr', 1935, 2024, 1);
+yes('Verlauf Baujahr: 90 Punkte von 1935 bis 2024', kurve.length === 90 && kurve[0].x === 1935 && kurve[89].x === 2024);
+chk('Verlauf = berechne für 1967', kurve.find(p => p.x === 1967).pc, mit({ baujahr: 1967 }).pc);
+const spann = verlauf(basis, 'spannweite', 2, 18, 0.5);
+yes('Verlauf Spannweite: 33 Punkte, Schritt 0.5 m', spann.length === 33 && spann[1].x === 2.5);
+yes('Verlauf lässt Fehler weg', verlauf({ ...basis, baustoff: 'Glas' }, 'baujahr', 1935, 2024, 1).length === 0);
 
 // ---------- Eingaben prüfen ----------
 for (const [name, o] of [['Baujahr in der Zukunft', { baujahr: 2030 }], ['Baujahr Text', { baujahr: '1980' }], ['Zustand 6', { zustandsklasse: 6 }],

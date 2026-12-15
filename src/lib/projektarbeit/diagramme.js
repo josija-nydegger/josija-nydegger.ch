@@ -238,13 +238,22 @@ export function varianten(liste, aktiv, kennwert = 'anteil', { breite = 640 } = 
 // ------------------------------------------------------------------ Rechner: Faktor-Treppe
 export const RECHNER_X = [-9, -1];
 const FAKTOR_KURZ = { k1: 'K1 Baujahr', k3: 'K3 Tragsystem', k6: 'K6 Überführung', k7: 'K7 Spannweite', k8: 'K8 Brückentyp', k9: 'K9 Baustoff' };
+/** Lage der Schritte (log10): Grundwert, dann nach jedem Faktor. Für das Gleiten zwischen zwei Ergebnissen. */
+export function stufenLogs(res) {
+  const logs = [log(res.grundwert)];
+  for (const f of res.faktoren) logs.push(logs[logs.length - 1] + log(f.wert));
+  return logs;
+}
+
 /**
  * Weg vom Grundwert über die Faktoren zu P_c, vor den Verteilungen der beiden Bestände.
  * @param {any} res Ergebnis von berechne()
  * @param {any} basis Basisfall aus daten.json (Histogramme, Mediane)
  * @param {{von:number, breite:number, anzahl:number}} bins
+ * @param {{breite?: number, logs?: number[]|null}} [optionen] logs: Lage der Schritte (stufenLogs), z. B. zwischen
+ *   zwei Ergebnissen interpoliert; Beschriftungen kommen immer aus res
  */
-export function treppe(res, basis, bins, { breite = 640 } = {}) {
+export function treppe(res, basis, bins, { breite = 640, logs = null } = {}) {
   const breitLayout = breite >= 480;
   const LBL = breitLayout ? 176 : 0, R = 14, zh = breitLayout ? 26 : 34;
   const B = breite - LBL - R - 8;
@@ -262,7 +271,7 @@ export function treppe(res, basis, bins, { breite = 640 } = {}) {
   let vorher = null;
   schritte.forEach((st, i) => {
     const y0 = i * zh, ym = breitLayout ? y0 + zh / 2 + 2 : y0 + 26;
-    const xn = x(log(st.wert));
+    const xn = x(logs ? logs[i] : log(st.wert));
     const lbl = st.f === undefined ? st.label : `${st.label} <tspan class="pa-fett">× ${st.f}</tspan>`;
     s += text(breitLayout ? LBL - 4 : 0, breitLayout ? ym + 4 : y0 + 12, lbl, `class="pa-label" ${breitLayout ? 'text-anchor="end"' : ''}`);
     if (vorher !== null) {
@@ -278,7 +287,7 @@ export function treppe(res, basis, bins, { breite = 640 } = {}) {
     vorher = xn;
   });
   // Ergebnis
-  const xp = x(log(res.pc));
+  const xp = x(logs ? logs[logs.length - 1] : log(res.pc));
   s += `<circle class="pa-ergebnis" cx="${r1(xp)}" cy="${yVert + 22}" r="7"/>`;
   s += `<line class="pa-fuehrung" x1="${r1(xp)}" x2="${r1(xp)}" y1="${(schritte.length - 1) * zh + (breitLayout ? zh / 2 + 2 : 26)}" y2="${yVert + 15}"/>`;
   const rechts = xp < x(-4.5);
@@ -297,6 +306,52 @@ export function treppe(res, basis, bins, { breite = 640 } = {}) {
     s += text(breitLayout ? LBL - 4 : x(RECHNER_X[0]) - 2, yy + 7, LAND[l], `class="pa-klein pa-text-${l}" text-anchor="${breitLayout ? 'end' : 'start'}"`);
   });
   return svg(breite, H, s, `Weg vom Grundwert zu P_c = ${zehnerpotenz(res.pc)} pro Jahr`);
+}
+
+/** Ergebnis des Rechners als zwei Zeilen gleicher Länge (damit beim Ziehen nichts springt). */
+export function ergebnisHtml(pc, anteilUsa, anteilCh) {
+  return `<b>P<sub>c</sub> = ${zehnerpotenz(pc)} pro Jahr</b>`
+    + `<span>${pc >= 1e-3 ? 'hoch (ab 10<sup>−3</sup>)' : 'unter 10<sup>−3</sup>'} · höher als ${prozent(anteilUsa, 0)} der US- und ${prozent(anteilCh, 0)} der Schweizer Brücken</span>`;
+}
+
+// ------------------------------------------------------------------ Stufenkurve über einem Regler
+/**
+ * P_c in Abhängigkeit von einem Merkmal (Baujahr, Spannweite), alle übrigen Eingaben fest. Die Methode rechnet
+ * in Klassen, darum eine Treppe; der Punkt zeigt den Reglerwert. x passt zur Spur des Reglers darunter.
+ * @param {{x: number, pc: number}[]} punkte sortiert nach x, Abstand = Schritt des Reglers
+ * @param {number|null} aktuell Reglerwert (null: unbekannt, kein Punkt)
+ * @param {{breite?: number, von: number, bis: number, hoehe?: number, rand?: number}} optionen
+ */
+export function stufenkurve(punkte, aktuell, { breite = 400, von, bis, hoehe = 54, rand = 10 }) {
+  if (!punkte.length) return svg(breite, hoehe, '', 'Keine Kurve');
+  const lgs = punkte.map(p => log(p.pc));
+  // Gleicher Massstab für alle Kurven (mindestens 2 Zehnerpotenzen über die Höhe), damit kleine Wirkungen klein aussehen
+  let lo = Math.min(...lgs), hi = Math.max(...lgs);
+  const fehlt = Math.max(0, 2 - (hi - lo)) / 2;
+  lo -= fehlt; hi += fehlt;
+  const O = 8, U = 8, H = hoehe - O - U;
+  const x = v => rand + (v - von) / (bis - von) * (breite - 2 * rand);
+  const y = lg => O + (hi - lg) / (hi - lo) * H;
+  let s = '';
+  if (lo < -3 && hi > -3) {
+    s += `<line class="pa-referenz" x1="${rand}" x2="${breite - rand}" y1="${r1(y(-3))}" y2="${r1(y(-3))}"/>`;
+    s += text(rand + 2, y(-3) - 3, zehnHoch(-3), 'class="pa-achse"');
+  }
+  // Treppe: waagrecht bis zur Mitte zwischen zwei Reglerwerten, dort senkrecht
+  let d = `M${r1(x(punkte[0].x))},${r1(y(lgs[0]))}`;
+  for (let i = 1; i < punkte.length; i++) {
+    if (lgs[i] === lgs[i - 1]) continue;
+    const xm = x((punkte[i - 1].x + punkte[i].x) / 2);
+    d += `H${r1(xm)}V${r1(y(lgs[i]))}`;
+  }
+  d += `H${r1(x(punkte[punkte.length - 1].x))}`;
+  s += `<path class="pa-stufe" d="${d}"/>`;
+  if (aktuell !== null) {
+    const v = Math.min(bis, Math.max(von, aktuell));
+    const nah = punkte.reduce((a, b) => Math.abs(b.x - v) < Math.abs(a.x - v) ? b : a);
+    s += `<circle class="pa-stufe-punkt" cx="${r1(x(v))}" cy="${r1(y(log(nah.pc)))}" r="4.5"/>`;
+  }
+  return svg(breite, hoehe, s, 'Einsturzwahrscheinlichkeit in Abhängigkeit des Reglers');
 }
 
 // ------------------------------------------------------------------ Bundesstaaten
