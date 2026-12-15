@@ -54,8 +54,8 @@ Temporary audience survey on `/projektarbeit` (talk of 16.12.2026, open until 18
 
 - D1 database `projektarbeit-umfrage` (id in `wrangler.jsonc`), created December 2026 with `npx wrangler d1 create projektarbeit-umfrage --jurisdiction eu` (data stays in the EU). Binding `DB`. Schema: `migrations/0001_umfrage.sql`, applied with `npx wrangler d1 migrations apply projektarbeit-umfrage --remote` (locally: `--local`, for `wrangler dev`).
 - Table `antworten`: `teilnahme` (random UUID per device, from `localStorage`), `frage`, `wert`, `zeit` (minute, UTC); one row per device and question, the first answer counts. No IP, user agent or cookies.
-- `POST /api/umfrage` `{t, f, a}`: same origin only (`Origin` header), JSON only, at most 2 KB, strict validation (`src/lib/projektarbeit/umfrage.js`), refused after the end date, at most 10 000 rows in total. Answer: counts of that question. No IP-based rate limit on purpose (the site does not process IPs itself).
-- `GET /api/umfrage`: counts of all questions except the free text, cached 10 s per data center (Cache API), so many polling phones read D1 rarely.
+- `POST /api/umfrage` `{t, f, a}`: same origin only (`Origin` header), JSON only, at most 2 KB, strict validation (`src/lib/projektarbeit/umfrage.js`), refused after the end date, at most 10 000 rows in total. Answer: counts of that question (private questions, i.e. talk rating and free text: only `ok`). No IP-based rate limit on purpose (the site does not process IPs itself).
+- `GET /api/umfrage`: counts of the public questions only (not the talk rating, not the free text), cached 2 s per data center (Cache API). The page polls every 3 s while visible (answer screen and end screen); since the audience in one room hits the same data center, D1 is read at most once per 2 s regardless of the number of phones (roughly 1 M rows read per hour at 100 participants, within the free 5 M per day).
 - Previews of pull requests use the same database: answers given there count. Delete test answers before the talk.
 
 Read the results (from the repo folder, logged in with `npx wrangler login`):

@@ -17,7 +17,8 @@ const zahlen = (n) => Array.from({ length: n }, (_, i) => [String(i + 1), String
 
 /**
  * Fragen in der Reihenfolge der Umfrage. Text in zwei Anreden: zuerst «Sie»; wer «Studierende» wählt, wird ab Frage 2 geduzt.
- * art: wahl (eine Antwort aus einer Liste), skala (1–5), sterne (1–5), text (freiwillig, nur für den Autor, nie öffentlich).
+ * art: wahl (eine Antwort aus einer Liste), skala (1–5), sterne (1–5), text (freiwillig).
+ * privat: nur für den Autor, nie in den öffentlichen Ergebnissen (Bewertung des Vortrags und Freitext; so in der Frage angegeben).
  */
 export const FRAGEN = [
   { id: 'rolle', art: 'wahl', sie: 'Wer sind Sie?', du: 'Wer sind Sie?',
@@ -47,12 +48,17 @@ export const FRAGEN = [
       ['kalibrieren', 'Methode an Einstürzen kalibrieren'],
       ['k1', 'K₁ mit US-Normgenerationen']
     ] },
-  { id: 'vortrag', art: 'sterne', sie: 'Wie fanden Sie den Vortrag?', du: 'Wie fandest du den Vortrag?', optionen: zahlen(5) },
-  { id: 'anmerkung', art: 'text', sie: 'Eine Frage oder Anmerkung?', du: 'Eine Frage oder Anmerkung?', optionen: [] }
+  { id: 'vortrag', art: 'sterne', sie: 'Wie fanden Sie den Vortrag?', du: 'Wie fandest du den Vortrag?', optionen: zahlen(5), privat: true },
+  { id: 'anmerkung', art: 'text', sie: 'Eine Frage oder Anmerkung?', du: 'Eine Frage oder Anmerkung?', optionen: [], privat: true }
 ];
 
-/** Fragen, deren Zählungen öffentlich sind (alle ausser dem Freitext). */
-export const OEFFENTLICH = FRAGEN.filter(f => f.art !== 'text');
+/** Fragen, deren Zählungen öffentlich sind (alle ausser den privaten: Bewertung des Vortrags und Freitext). */
+export const OEFFENTLICH = FRAGEN.filter(f => !f.privat);
+/** Ist die Zählung dieser Frage öffentlich? */
+export const istOeffentlich = (frageId) => OEFFENTLICH.some(f => f.id === frageId);
+/** Wie lange der Server die Zählungen zwischenspeichert, und wie oft die Seite sie neu lädt (Sekunden). */
+export const CACHE_S = 2;
+export const ABRUF_S = 3;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 // Steuerzeichen ausser Zeilenumbruch und Tabulator
@@ -92,7 +98,7 @@ export function leereZaehlung(frageId) {
 
 /**
  * Fasst Zeilen der Datenbank ({ frage, wert, n }) zu Zählungen je öffentlicher Frage zusammen.
- * Unbekannte Fragen und Werte sowie der Freitext werden übergangen.
+ * Unbekannte Fragen und Werte sowie private Fragen werden übergangen.
  * @returns {{ teilnehmende: number, fragen: Record<string, Record<string, number>> }}
  */
 export function zusammenfassen(zeilen) {

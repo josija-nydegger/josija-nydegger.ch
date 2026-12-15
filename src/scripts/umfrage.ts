@@ -1,8 +1,10 @@
 // Umfrage zum Vortrag auf /projektarbeit (vorübergehend bis 18.12.2026, siehe CLAUDE.md).
-// Eine Frage pro Bildschirm: antippen, Live-Ergebnis sehen, weiter. Antworten gehen an den eigenen Worker (/api/umfrage, D1);
+// Eine Frage pro Bildschirm: antippen, Live-Ergebnis sehen (alle ABRUF_S Sekunden neu geladen), weiter.
+// Bewertung des Vortrags und Freitext sind privat: kein Ergebnis, so in der Frage angegeben.
+// Antworten gehen an den eigenen Worker (/api/umfrage, D1);
 // gesendet werden nur die zufällige Kennung dieses Geräts, die Frage und die Antwort. Ohne JavaScript bleibt der Block verborgen.
 // Fragen, Prüfung und Zusammenfassen: src/lib/projektarbeit/umfrage.js (gleich wie im Worker).
-import { FRAGEN, OEFFENTLICH, ENDE, MAX_FREITEXT, anteile, mittelwert, anrede } from '../lib/projektarbeit/umfrage.js';
+import { FRAGEN, OEFFENTLICH, ENDE, MAX_FREITEXT, ABRUF_S, anteile, mittelwert, anrede } from '../lib/projektarbeit/umfrage.js';
 
 type Frage = (typeof FRAGEN)[number];
 type Zaehlung = Record<string, number>;
@@ -52,7 +54,7 @@ function start(box: HTMLElement) {
     if (f.art === 'text') return freitext(i, fokus);
     const einleitung = i === 0
       ? `<p class="pa-u-intro">${FRAGEN.length} kurze Fragen, anonym. Nach jeder Antwort sehen Sie, wie das Publikum bisher geantwortet hat. <a href="/datenschutz#umfrage">Datenschutz</a></p>`
-      : '';
+      : f.privat ? '<p class="pa-u-intro">Nur für mich – erscheint nicht in den Ergebnissen.</p>' : '';
     let optionen: string;
     if (f.art === 'wahl') {
       optionen = `<div class="pa-u-optionen">${f.optionen.map(([wert, label]) =>
@@ -85,10 +87,23 @@ function start(box: HTMLElement) {
     }
     stand.antworten[f.id] = wert;
     sichern();
-    // Ergebnis an Stelle der Knöpfe; Anrede kann sich nach der ersten Frage geändert haben
-    const zaehlung: Zaehlung = r.daten.zaehlung;
-    box!.querySelector('.pa-u-antwort')!.innerHTML = liste(f, zaehlung, wert, true);
-    status(meta(f, zaehlung));
+    if (f.privat) {
+      // Kein Ergebnis: die Bewertung sieht nur der Autor
+      status(du() ? 'Danke! Deine Bewertung sehe nur ich.' : 'Danke! Ihre Bewertung sehe nur ich.');
+    } else {
+      // Ergebnis an Stelle der Knöpfe, danach laufend aktualisiert; Anrede kann sich nach der ersten Frage geändert haben
+      const zaehlung: Zaehlung = r.daten.zaehlung;
+      box!.querySelector('.pa-u-antwort')!.innerHTML = liste(f, zaehlung, wert, true);
+      status(meta(f, zaehlung));
+      const st = box!.querySelector('.pa-u-status');
+      st?.setAttribute('data-meta', f.id);
+      abruf = window.setInterval(async () => {
+        if (document.visibilityState !== 'visible') return;
+        const daten = await abrufen();
+        st?.setAttribute('aria-live', 'off'); // Aktualisierungen nicht jedes Mal vorlesen
+        if (daten && box!.contains(st)) aktualisiere(f, daten.fragen[f.id]);
+      }, ABRUF_S * 1000);
+    }
     const fuss = box!.querySelector('.pa-u-fuss')!;
     fuss.innerHTML = `<button type="button" class="button primary pa-u-weiter${ruhig ? '' : ' ist-auto'}" style="--dauer:${WEITER_NACH}ms">Weiter</button>`;
     const weiter = () => frage(i + 1);
@@ -135,6 +150,7 @@ function start(box: HTMLElement) {
     zeige(kopf('fertig', 1)
       + `<h2 class="pa-u-frage" tabindex="-1">${titel}</h2>`
       + `<p class="pa-u-intro" data-teilnehmende>So hat das Publikum bisher geantwortet.</p>`
+      + `<p class="pa-u-intro">Die Bewertung des Vortrags und die Anmerkungen sehe nur ich.</p>`
       + `<div class="pa-u-ergebnisse"><p class="pa-u-status" role="status">Ergebnisse werden geladen …</p></div>`
       + `<div class="pa-u-fuss"><a class="button primary" href="#rechner">Selbst ausprobieren: zum Rechner</a>`
       + `<button type="button" class="button" data-zu aria-expanded="true">Ergebnisse ausblenden</button></div>`, neu);
@@ -149,12 +165,14 @@ function start(box: HTMLElement) {
       const n = daten.teilnehmende;
       box!.querySelector('[data-teilnehmende]')!.textContent =
         `So hat das Publikum bisher geantwortet: ${n} ${n === 1 ? 'Teilnahme' : 'Teilnahmen'}. Die Ergebnisse werden laufend aktualisiert.`;
-      ziel.innerHTML = OEFFENTLICH.map(f => `<h3 class="pa-u-ergebnis-titel">${esc(text(f))}</h3>`
-        + liste(f, daten.fragen[f.id], stand.antworten[f.id], erstes) + `<p class="pa-u-meta">${meta(f, daten.fragen[f.id])}</p>`).join('');
+      // Erstes Mal aufbauen, danach nur Balken und Zahlen ändern (die Balken gleiten zum neuen Wert)
+      if (erstes) ziel.innerHTML = OEFFENTLICH.map(f => `<h3 class="pa-u-ergebnis-titel">${esc(text(f))}</h3>`
+        + liste(f, daten.fragen[f.id], stand.antworten[f.id], true) + `<p class="pa-u-meta" data-meta="${f.id}">${meta(f, daten.fragen[f.id])}</p>`).join('');
+      else for (const f of OEFFENTLICH) aktualisiere(f, daten.fragen[f.id]);
       erstes = false;
     };
     await laden_();
-    abruf = window.setInterval(laden_, 15000);
+    abruf = window.setInterval(laden_, ABRUF_S * 1000);
   }
 
   function kompakt() {
@@ -170,13 +188,28 @@ function start(box: HTMLElement) {
       const name = f.art === 'sterne' ? `<span class="pa-u-st" role="img" aria-label="${wert} von 5 Sternen">${'★'.repeat(+wert)}<span>${'★'.repeat(5 - +wert)}</span></span>`
         : f.art === 'skala' ? esc(wert === '1' ? `1 – ${f.links}` : wert === '5' ? `5 – ${f.rechts}` : wert) : esc(label);
       const ist = wert === gewaehlt;
-      return `<div class="pa-u-zeile${ist ? ' ist-gewaehlt' : ''}" style="--anteil:${animiert ? 0 : prozent[wert]}%" data-anteil="${prozent[wert]}">`
+      return `<div class="pa-u-zeile${ist ? ' ist-gewaehlt' : ''}" style="--anteil:${animiert ? 0 : prozent[wert]}%" data-anteil="${prozent[wert]}" data-frage="${f.id}" data-wert="${esc(wert)}">`
         + `<span class="pa-u-name">${name}${ist ? `<span class="pa-u-du"> · ${du() ? 'deine' : 'Ihre'} Antwort</span>` : ''}</span>`
         + `<span class="pa-u-prozent">${prozent[wert]}&nbsp;%</span></div>`;
     }).join('');
     if (animiert) requestAnimationFrame(() => requestAnimationFrame(() =>
       box!.querySelectorAll<HTMLElement>('.pa-u-zeile[data-anteil]').forEach(z => z.style.setProperty('--anteil', z.dataset.anteil + '%'))));
     return `<div class="pa-u-liste">${zeilen}</div>`;
+  }
+
+  /** Balken, Prozente und Anzahl einer Frage an Ort und Stelle auf neue Zahlen setzen. */
+  function aktualisiere(f: Frage, zaehlung: Zaehlung | undefined) {
+    if (!zaehlung) return;
+    const { prozent } = anteile(zaehlung);
+    box!.querySelectorAll<HTMLElement>(`.pa-u-zeile[data-frage="${f.id}"]`).forEach(z => {
+      const p = prozent[z.dataset.wert!] ?? 0;
+      z.dataset.anteil = String(p);
+      z.style.setProperty('--anteil', p + '%');
+      const el = z.querySelector('.pa-u-prozent');
+      if (el) el.innerHTML = `${p}&nbsp;%`;
+    });
+    const m = box!.querySelector(`[data-meta="${f.id}"]`);
+    if (m) m.textContent = meta(f, zaehlung);
   }
 
   function meta(f: Frage, zaehlung: Zaehlung) {
