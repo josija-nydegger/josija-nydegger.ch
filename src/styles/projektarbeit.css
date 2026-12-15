@@ -41,6 +41,7 @@
 .pa-nav a { color: var(--muted); text-decoration: none; }
 .pa-nav a:hover, .pa-nav a[aria-current="true"] { color: var(--text); }
 .pa-nav a[aria-current="true"] { font-weight: 600; }
+.pa { --pa-nav-h: 41px; }
 .pa section[id] { scroll-margin-top: 52px; }
 @media (min-width: 1100px) {
   .pa-nav {
@@ -50,6 +51,7 @@
   .pa-nav a { padding: 4px 0 4px 14px; margin-left: -1px; border-left: 2px solid transparent; line-height: 1.35; }
   .pa-nav a[aria-current="true"] { border-left-color: var(--text); }
   .pa section[id] { scroll-margin-top: 24px; }
+  .pa { --pa-nav-h: 0px; }
 }
 .pa-frage { font-weight: 600; }
 .pa-zahlen { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 6px; }
@@ -171,12 +173,12 @@
 .pa-form label { display: block; font-size: 13px; color: var(--muted); }
 .pa-form select { margin-top: 4px; }
 .pa-form select:disabled { opacity: 0.5; }
-.pa-regler { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-height: 36px; }
+.pa-regler { display: flex; align-items: flex-end; gap: 10px; margin-top: 4px; min-height: 36px; }
 .pa-regler input[type="range"] { flex: 1; min-width: 0; accent-color: var(--text); }
 .pa-regler output { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 14px; }
 .pa-feld-breit { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 /* Regler mit Klassengrenzen darunter (Spannweite: 6, 12, 18 m) */
-.pa-skala-regler { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: 10px; }
+.pa-skala-regler { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pa-skala-regler input[type="range"] { width: 100%; margin: 0; }
 .pa-skala { position: relative; height: 16px; margin: 0 8px; font-size: 11px; color: var(--muted); }
 .pa-skala span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
@@ -187,6 +189,7 @@
   display: inline-flex; align-items: center; flex: 0 0 auto; width: 118px; height: 36px; padding-right: 9px;
   border: 1px solid var(--border); border-radius: 8px; background: var(--pa-feld);
 }
+.pa-skala-regler + .pa-zahlfeld { margin-bottom: 8px; }
 .pa-zahlfeld:focus-within { border-color: var(--accent); }
 .pa-zahlfeld:has(input[aria-invalid="true"]) { border-color: var(--pa-rot); }
 .pa-zahlfeld input {
@@ -198,8 +201,18 @@
 .pa-zahlfeld input:focus { outline: none; }
 .pa-zahlfeld input::placeholder { color: var(--muted); font-size: 13px; }
 .pa-zahlfeld span { font-size: 13px; color: var(--muted); margin-left: 3px; }
-.pa-ergebnis-text { font-size: 15px; margin: 10px 0 0; }
-.pa-ergebnis-text b { font-size: 20px; font-weight: 600; }
+/* Ergebnis: bleibt beim Rollen durch den Rechner sichtbar (unter der Leiste mit dem Inhaltsverzeichnis) */
+.pa-resultat {
+  position: sticky; top: var(--pa-nav-h); z-index: 15; background: var(--bg); margin: -14px 0 12px; padding: 10px 0 8px;
+  border-bottom: 1px solid var(--border); min-height: 3.6em; line-height: 1.35;
+}
+.pa-resultat b { display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pa-resultat span { display: block; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Stufenkurve über dem Regler: gleiche Breite wie die Spur */
+.pa-kurve { display: block; height: 54px; margin-bottom: 2px; }
+.pa-kurve svg { display: block; width: 100%; height: 54px; overflow: visible; }
+.pa-svg .pa-stufe { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
+.pa-svg .pa-stufe-punkt { fill: var(--text); stroke: var(--bg); stroke-width: 2; }
 .pa-vorlagen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 
 /* Schätzfrage */
@@ -250,6 +263,7 @@
     --pa-seq0: #f3ecdc; --pa-seq1: #e2c99a; --pa-seq2: #c99d5b; --pa-seq3: #a06d2f; --pa-seq4: #6b4418; --pa-grenze: #ffffff;
   }
   .pa-nav, .pa-steuerung, .pa-vorlagen, .pa-form, .pa-quiz, .pa .button { display: none !important; }
+  .pa-resultat { position: static; }
   .pa-figur, .pa-karte, .pa-zahlen, .pa-tabelle { break-inside: avoid; }
   .pa-svg, .pa-karte svg, .pa-legende i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

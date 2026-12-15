@@ -206,45 +206,80 @@ export function plausibilisierung(rows, { breite = 640 } = {}) {
 
 // ------------------------------------------------------------------ Varianten (Belastbarkeit)
 /** Verhältnis USA / Schweiz mit 95 %-Vertrauensbereich für alle Varianten. */
+/** Varianten ohne Einfluss auf Median und Anteil (gleiche Verhältnisse wie der Basisfall); im Bericht (Tab. 23) weggelassen. */
+export const ohneEinfluss = liste => liste.filter((v, i) => i > 0 && v.medianRatio === liste[0].medianRatio && v.anteilRatio === liste[0].anteilRatio);
+
+/** Text auf höchstens zwei Zeilen umbrechen (an Leerzeichen). */
+function zweiZeilen(t, zeichen) {
+  if (t.length <= zeichen) return [t];
+  const worte = t.split(' ');
+  let erste = '';
+  while (worte.length && (erste + ' ' + worte[0]).trim().length <= zeichen) erste = (erste + ' ' + worte.shift()).trim();
+  return erste ? [erste, worte.join(' ')] : [t];
+}
+
+/**
+ * Verhältnis USA / Schweiz mit 95 %-Vertrauensbereich für alle Varianten mit Einfluss (wie Tabelle 23 im Bericht).
+ * Breit: Namen rechtsbündig links; schmal (Handy): Namen links auf bis zu zwei Zeilen, Punkte rechts daneben.
+ * Die Achse passt sich dem Kennwert an (Anteil 0.8 bis 8, Median 0.5 bis 4.5).
+ */
 export function varianten(liste, aktiv, kennwert = 'anteil', { breite = 640 } = {}) {
+  const ohne = new Set(ohneEinfluss(liste).map(v => v.id));
+  const zeilen = liste.filter(v => !ohne.has(v.id));
   const breitLayout = breite >= 520;
-  const LBL = breitLayout ? 200 : 0, R = 44, zh = breitLayout ? 24 : 36;
-  const B = breite - LBL - R - 8, von = log(0.5), bis = log(8);
+  const LBL = breitLayout ? 200 : Math.round(breite * 0.42), R = breitLayout ? 44 : 34, zh = breitLayout ? 26 : 36;
+  const [lo, hi, ticks] = kennwert === 'anteil' ? [0.8, 8, [1, 2, 4, 8]] : [0.5, 4.5, [0.5, 1, 2, 4]];
+  const B = breite - LBL - R - 8, von = log(lo), bis = log(hi);
   const x = v => LBL + 8 + (log(v) - von) / (bis - von) * B;
   const key = kennwert === 'anteil' ? ['anteilRatio', 'anteilVb'] : ['medianRatio', 'medianVb'];
   const basis = liste[0];
-  const H = liste.length * zh + 26;
+  const unten = zeilen.length * zh;
+  const H = unten + 26;
   let s = '';
-  for (const v of [0.5, 1, 2, 4, 8]) {
-    s += `<line class="${v === 1 ? 'pa-achslinie' : 'pa-gitter'}" x1="${r1(x(v))}" x2="${r1(x(v))}" y1="0" y2="${liste.length * zh}"/>`;
-    s += text(x(v), liste.length * zh + 16, v === 1 ? 'gleich' : (v < 1 ? '' : '× ') + v, 'class="pa-achse" text-anchor="middle"');
+  for (const v of ticks) {
+    s += `<line class="${v === 1 ? 'pa-achslinie' : 'pa-gitter'}" x1="${r1(x(v))}" x2="${r1(x(v))}" y1="0" y2="${unten}"/>`;
+    s += text(x(v), unten + 16, v === 1 ? 'gleich' : '× ' + v, 'class="pa-achse" text-anchor="middle"');
   }
-  s += `<line class="pa-referenz" x1="${r1(x(basis[key[0]]))}" x2="${r1(x(basis[key[0]]))}" y1="0" y2="${liste.length * zh}"/>`;
-  liste.forEach((v, i) => {
-    const y0 = i * zh, ym = breitLayout ? y0 + zh / 2 : y0 + 26;
-    const ohne = i > 0 && v.medianRatio === basis.medianRatio && v.anteilRatio === basis.anteilRatio;
-    s += `<g class="pa-klick${v.id === aktiv ? ' ist-aktiv' : ''}${ohne ? ' pa-ohne' : ''}" data-variante="${v.id}" tabindex="0" role="button" aria-pressed="${v.id === aktiv}">`;
+  s += `<line class="pa-referenz" x1="${r1(x(basis[key[0]]))}" x2="${r1(x(basis[key[0]]))}" y1="0" y2="${unten}"/>`;
+  const zeichen = Math.max(10, Math.floor((LBL - 8) / 6.6));
+  zeilen.forEach((v, i) => {
+    const y0 = i * zh, ym = y0 + zh / 2;
+    s += `<g class="pa-klick${v.id === aktiv ? ' ist-aktiv' : ''}" data-variante="${v.id}" tabindex="0" role="button" aria-pressed="${v.id === aktiv}">`;
     s += `<rect class="pa-zeile" x="0" y="${y0}" width="${breite}" height="${zh}"/>`;
-    s += text(breitLayout ? LBL - 6 : 2, breitLayout ? ym + 4 : y0 + 13, esc(v.label) + (ohne ? ' (kein Einfluss)' : ''), `class="pa-label${i === 0 ? ' pa-fett' : ''}" ${breitLayout ? 'text-anchor="end"' : ''}`);
+    const kl = `class="pa-label${i === 0 ? ' pa-fett' : ''}"`;
+    if (breitLayout) s += text(LBL - 6, ym + 4, esc(v.label), `${kl} text-anchor="end"`);
+    else {
+      const z = zweiZeilen(v.label, zeichen);
+      z.forEach((t, k) => { s += text(2, ym + 4 + (k - (z.length - 1) / 2) * 14, esc(t), kl); });
+    }
     const [a, b] = v[key[1]];
     s += `<line class="pa-vb" x1="${r1(x(a))}" x2="${r1(x(b))}" y1="${ym}" y2="${ym}"/>`;
     s += `<circle class="pa-punkt" cx="${r1(x(v[key[0]]))}" cy="${ym}" r="4.5">${titel(`${v.label}: ${faktor(v[key[0]])} (95 % VB ${faktor(a)} bis ${faktor(b)})`)}</circle>`;
-    s += text(x(b) + 6, ym + 4, faktor(v[key[0]]), 'class="pa-klein"');
+    s += text(Math.min(x(b) + 5, breite - 2), ym + 4, faktor(v[key[0]]), `class="pa-klein" ${x(b) + 5 > breite - R + 6 ? 'text-anchor="end"' : ''}`);
     s += '</g>';
   });
-  return svg(breite, H, s, `Verhältnis USA zu Schweiz (${kennwert === 'anteil' ? 'Anteil ab 10⁻³' : 'Median'}) in allen Varianten`);
+  return svg(breite, H, s, `Verhältnis USA zu Schweiz (${kennwert === 'anteil' ? 'Anteil ab 10⁻³' : 'Median'}) in den Varianten`);
 }
 
 // ------------------------------------------------------------------ Rechner: Faktor-Treppe
 export const RECHNER_X = [-9, -1];
 const FAKTOR_KURZ = { k1: 'K1 Baujahr', k3: 'K3 Tragsystem', k6: 'K6 Überführung', k7: 'K7 Spannweite', k8: 'K8 Brückentyp', k9: 'K9 Baustoff' };
+/** Lage der Schritte (log10): Grundwert, dann nach jedem Faktor. Für das Gleiten zwischen zwei Ergebnissen. */
+export function stufenLogs(res) {
+  const logs = [log(res.grundwert)];
+  for (const f of res.faktoren) logs.push(logs[logs.length - 1] + log(f.wert));
+  return logs;
+}
+
 /**
  * Weg vom Grundwert über die Faktoren zu P_c, vor den Verteilungen der beiden Bestände.
  * @param {any} res Ergebnis von berechne()
  * @param {any} basis Basisfall aus daten.json (Histogramme, Mediane)
  * @param {{von:number, breite:number, anzahl:number}} bins
+ * @param {{breite?: number, logs?: number[]|null}} [optionen] logs: Lage der Schritte (stufenLogs), z. B. zwischen
+ *   zwei Ergebnissen interpoliert; Beschriftungen kommen immer aus res
  */
-export function treppe(res, basis, bins, { breite = 640 } = {}) {
+export function treppe(res, basis, bins, { breite = 640, logs = null } = {}) {
   const breitLayout = breite >= 480;
   const LBL = breitLayout ? 176 : 0, R = 14, zh = breitLayout ? 26 : 34;
   const B = breite - LBL - R - 8;
@@ -262,7 +297,7 @@ export function treppe(res, basis, bins, { breite = 640 } = {}) {
   let vorher = null;
   schritte.forEach((st, i) => {
     const y0 = i * zh, ym = breitLayout ? y0 + zh / 2 + 2 : y0 + 26;
-    const xn = x(log(st.wert));
+    const xn = x(logs ? logs[i] : log(st.wert));
     const lbl = st.f === undefined ? st.label : `${st.label} <tspan class="pa-fett">× ${st.f}</tspan>`;
     s += text(breitLayout ? LBL - 4 : 0, breitLayout ? ym + 4 : y0 + 12, lbl, `class="pa-label" ${breitLayout ? 'text-anchor="end"' : ''}`);
     if (vorher !== null) {
@@ -278,7 +313,7 @@ export function treppe(res, basis, bins, { breite = 640 } = {}) {
     vorher = xn;
   });
   // Ergebnis
-  const xp = x(log(res.pc));
+  const xp = x(logs ? logs[logs.length - 1] : log(res.pc));
   s += `<circle class="pa-ergebnis" cx="${r1(xp)}" cy="${yVert + 22}" r="7"/>`;
   s += `<line class="pa-fuehrung" x1="${r1(xp)}" x2="${r1(xp)}" y1="${(schritte.length - 1) * zh + (breitLayout ? zh / 2 + 2 : 26)}" y2="${yVert + 15}"/>`;
   const rechts = xp < x(-4.5);
@@ -297,6 +332,52 @@ export function treppe(res, basis, bins, { breite = 640 } = {}) {
     s += text(breitLayout ? LBL - 4 : x(RECHNER_X[0]) - 2, yy + 7, LAND[l], `class="pa-klein pa-text-${l}" text-anchor="${breitLayout ? 'end' : 'start'}"`);
   });
   return svg(breite, H, s, `Weg vom Grundwert zu P_c = ${zehnerpotenz(res.pc)} pro Jahr`);
+}
+
+/** Ergebnis des Rechners als zwei Zeilen gleicher Länge (damit beim Ziehen nichts springt). */
+export function ergebnisHtml(pc, anteilUsa, anteilCh) {
+  return `<b>P<sub>c</sub> = ${zehnerpotenz(pc)} pro Jahr</b>`
+    + `<span>${pc >= 1e-3 ? 'hoch (ab 10<sup>−3</sup>)' : 'unter 10<sup>−3</sup>'} · höher als ${prozent(anteilUsa, 0)} der US- und ${prozent(anteilCh, 0)} der Schweizer Brücken</span>`;
+}
+
+// ------------------------------------------------------------------ Stufenkurve über einem Regler
+/**
+ * P_c in Abhängigkeit von einem Merkmal (Baujahr, Spannweite), alle übrigen Eingaben fest. Die Methode rechnet
+ * in Klassen, darum eine Treppe; der Punkt zeigt den Reglerwert. x passt zur Spur des Reglers darunter.
+ * @param {{x: number, pc: number}[]} punkte sortiert nach x, Abstand = Schritt des Reglers
+ * @param {number|null} aktuell Reglerwert (null: unbekannt, kein Punkt)
+ * @param {{breite?: number, von: number, bis: number, hoehe?: number, rand?: number}} optionen
+ */
+export function stufenkurve(punkte, aktuell, { breite = 400, von, bis, hoehe = 54, rand = 10 }) {
+  if (!punkte.length) return svg(breite, hoehe, '', 'Keine Kurve');
+  const lgs = punkte.map(p => log(p.pc));
+  // Gleicher Massstab für alle Kurven (mindestens 2 Zehnerpotenzen über die Höhe), damit kleine Wirkungen klein aussehen
+  let lo = Math.min(...lgs), hi = Math.max(...lgs);
+  const fehlt = Math.max(0, 2 - (hi - lo)) / 2;
+  lo -= fehlt; hi += fehlt;
+  const O = 8, U = 8, H = hoehe - O - U;
+  const x = v => rand + (v - von) / (bis - von) * (breite - 2 * rand);
+  const y = lg => O + (hi - lg) / (hi - lo) * H;
+  let s = '';
+  if (lo < -3 && hi > -3) {
+    s += `<line class="pa-referenz" x1="${rand}" x2="${breite - rand}" y1="${r1(y(-3))}" y2="${r1(y(-3))}"/>`;
+    s += text(rand + 2, y(-3) - 3, zehnHoch(-3), 'class="pa-achse"');
+  }
+  // Treppe: waagrecht bis zur Mitte zwischen zwei Reglerwerten, dort senkrecht
+  let d = `M${r1(x(punkte[0].x))},${r1(y(lgs[0]))}`;
+  for (let i = 1; i < punkte.length; i++) {
+    if (lgs[i] === lgs[i - 1]) continue;
+    const xm = x((punkte[i - 1].x + punkte[i].x) / 2);
+    d += `H${r1(xm)}V${r1(y(lgs[i]))}`;
+  }
+  d += `H${r1(x(punkte[punkte.length - 1].x))}`;
+  s += `<path class="pa-stufe" d="${d}"/>`;
+  if (aktuell !== null) {
+    const v = Math.min(bis, Math.max(von, aktuell));
+    const nah = punkte.reduce((a, b) => Math.abs(b.x - v) < Math.abs(a.x - v) ? b : a);
+    s += `<circle class="pa-stufe-punkt" cx="${r1(x(v))}" cy="${r1(y(log(nah.pc)))}" r="4.5"/>`;
+  }
+  return svg(breite, hoehe, s, 'Einsturzwahrscheinlichkeit in Abhängigkeit des Reglers');
 }
 
 // ------------------------------------------------------------------ Bundesstaaten

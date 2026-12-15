@@ -4,10 +4,10 @@
 // (requestAnimationFrame), und die Breite wird nur bei Grössenänderungen gemessen.
 // Alles läuft im Browser, nichts wird gesendet.
 import datenJson from '../data/projektarbeit/daten.json';
-import { berechne, anteilTiefer, zehnerpotenz } from '../lib/projektarbeit/pc.js';
+import { berechne, anteilTiefer, zehnerpotenz, verlauf } from '../lib/projektarbeit/pc.js';
 import {
   histogramm, paarbalken, faktorbeitrag, faktorAnteile, gleicherBaustoff, plausibilisierung, varianten,
-  treppe, streu, kartenLegende, prozent, tausender, faktor, METRIKEN, FAKTOR_LABEL
+  treppe, stufenLogs, stufenkurve, ergebnisHtml, streu, kartenLegende, prozent, tausender, faktor, METRIKEN, FAKTOR_LABEL
 } from '../lib/projektarbeit/diagramme.js';
 
 const d = datenJson as any;
@@ -32,6 +32,9 @@ if (root) {
   // ---------------------------------------------------------------- Zeichnen nach Bedarf
   // Breite des Textbereichs; gemessen nur beim Start und bei Grössenänderungen (Messen erzwingt ein Layout)
   let breite = Math.max(280, Math.round(figur('histogramm')?.clientWidth || 640));
+  // Breite der Stufenkurven = Breite der Regler-Spur
+  const kurvenMass = () => Math.round($('[data-kurve]')?.clientWidth || 0);
+  let kurvenBreite = kurvenMass();
   const ZEICHNER: Record<string, () => void> = {
     rechner: () => rechne(),
     hist: () => {
@@ -125,10 +128,35 @@ if (root) {
       return fehler('baujahr', `Baujahr als ganze Zahl zwischen ${JAHR.von} und ${JAHR.bis}, oder leer für unbekannt.`);
     const res: any = berechne(e);
     if ('fehler' in res) return fehler(res.fehler.startsWith('Spannweite') ? 'spannweite' : 'baujahr', res.fehler);
-    setze('treppe', treppe(res, basis, d.bins, { breite }));
-    const usa = anteilTiefer(res.pc, d.perzentile.usa), ch = anteilTiefer(res.pc, d.perzentile.ch);
-    if (text) text.innerHTML = `<b>P<sub>c</sub> = ${zehnerpotenz(res.pc)}</b> pro Jahr. Höher als ${prozent(usa, 0)} der US-Brücken `
-      + `und ${prozent(ch, 0)} der Schweizer Nationalstrassenbrücken${res.pc >= 1e-3 ? '; im Bereich hoher Werte ab 10<sup>−3</sup>' : ''}.`;
+    zeichneTreppe(res, stufenLogs(res));
+    if (text) text.innerHTML = ergebnisHtml(res.pc, anteilTiefer(res.pc, d.perzentile.usa), anteilTiefer(res.pc, d.perzentile.ch));
+    // Stufenkurven über den Reglern: P_c für jeden Reglerwert, alles andere wie gewählt
+    for (const feldName of ['baujahr', 'spannweite'] as const) {
+      const r = regler(feldName), ziel = $(`[data-kurve="${feldName}"]`);
+      if (!r || !ziel) continue;
+      const punkte = verlauf(e, feldName, Number(r.min), Number(r.max), Number(r.step));
+      ziel.innerHTML = stufenkurve(punkte, e[feldName], { breite: kurvenBreite || 300, von: Number(r.min), bis: Number(r.max) });
+    }
+  }
+  // Treppe gleitet in rund 0.16 s zum neuen Ergebnis (ohne Bewegung, wenn "Bewegung reduzieren" eingestellt ist)
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
+  let logsJetzt: number[] | null = null, gleiten = 0;
+  function zeichneTreppe(res: any, ziel: number[]) {
+    cancelAnimationFrame(gleiten);
+    const start = logsJetzt;
+    if (!start || ruhig.matches || start.length !== ziel.length) {
+      logsJetzt = ziel;
+      setze('treppe', treppe(res, basis, d.bins, { breite, logs: ziel }));
+      return;
+    }
+    const t0 = performance.now(), dauer = 160;
+    const schritt = (t: number) => {
+      const u = Math.min(1, (t - t0) / dauer), k = 1 - (1 - u) ** 3;
+      logsJetzt = start.map((a, i) => a + (ziel[i] - a) * k);
+      setze('treppe', treppe(res, basis, d.bins, { breite, logs: logsJetzt }));
+      if (u < 1) gleiten = requestAnimationFrame(schritt);
+    };
+    gleiten = requestAnimationFrame(schritt);
   }
   const regler = (name: string) => form?.querySelector<HTMLInputElement>(`input[data-fuer="${name}"]`);
   function vorlage(datensatz: string) {
@@ -270,8 +298,10 @@ if (root) {
   plane(...ALLE);
   new ResizeObserver(eintraege => {
     const w = Math.max(280, Math.round(figur('histogramm')?.clientWidth || eintraege[0].contentRect.width));
-    if (w === breite) return;
-    breite = w;
+    const kb = kurvenMass();
+    if (w === breite && kb === kurvenBreite) return;
+    breite = w; kurvenBreite = kb;
+    letzteEingabe = '';
     plane(...ALLE);
   }).observe(root);
 }

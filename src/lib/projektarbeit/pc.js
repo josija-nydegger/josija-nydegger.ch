@@ -86,6 +86,24 @@ export function berechne(e) {
 }
 
 /**
+ * P_c für eine Reihe von Werten eines Merkmals (z. B. jedes Baujahr), alle übrigen Eingaben fest.
+ * Werte mit Fehlermeldung fehlen in der Liste.
+ * @param {Parameters<typeof berechne>[0]} e
+ * @param {'baujahr'|'spannweite'} feld
+ * @returns {{x: number, pc: number}[]}
+ */
+export function verlauf(e, feld, von, bis, schritt) {
+  const punkte = [];
+  const n = Math.round((bis - von) / schritt);
+  for (let i = 0; i <= n; i++) {
+    const v = Math.round((von + i * schritt) * 1000) / 1000;
+    const res = berechne({ ...e, [feld]: v });
+    if (!('fehler' in res)) punkte.push({ x: v, pc: res.pc });
+  }
+  return punkte;
+}
+
+/**
  * Anteil der Brücken mit kleinerem P_c als pc.
  * @param {number} pc
  * @param {[number, number][]} tabelle sortierte Paare [log10 P_c (2 Nachkommastellen), Anteil mit kleinerem P_c]
