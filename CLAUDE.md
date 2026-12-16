@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Personal website of Josija Nydegger (civil engineering, BIM, digital construction).
-Live: <https://josija-nydegger.ch> · static site built with [Astro](https://astro.build), deployed by a GitHub Action to Cloudflare Workers (static assets; Worker code only for `/api/*`, the temporary survey on `/projektarbeit`). Repo: `josija-nydegger/josija-nydegger.ch`.
+Live: <https://josija-nydegger.ch> · static site built with [Astro](https://astro.build), deployed by a GitHub Action to Cloudflare Workers (static assets only, no Worker code). Repo: `josija-nydegger/josija-nydegger.ch`.
 
 Read the reference docs when a task touches their topic:
 
@@ -38,7 +38,7 @@ Read the reference docs when a task touches their topic:
 - **npm libraries** are fine after a license check (MIT, BSD, Apache-2.0, ISC without asking; anything else ask first). Exact versions in `package.json`, bundled locally, loaded only on the pages that use them.
 - **UI frameworks and Astro islands** (`client:*`, e.g. Preact or Svelte) only when a tool needs real state management, and only after asking. Not for regular pages.
 - **Keep it light:** regular pages ideally under ~50 KB of JavaScript (Umami excluded); larger tools as needed.
-- **Stay static:** no SSR, no server functions, no new Astro integrations or adapters without asking. Only exception: the temporary survey Worker on `/api/umfrage` (approved December 2026, see "Semester project page"); it is removed after the survey.
+- **Stay static:** no SSR, no server functions, no new Astro integrations or adapters without asking.
 - **Testable logic:** calculation code as pure functions without DOM, with tests in `_tests/`.
 
 ### Languages
@@ -58,9 +58,7 @@ Read the reference docs when a task touches their topic:
 
 ```
 astro.config.mjs     Astro: domain, output format 'preserve', prefetch on hover (PDF links excluded in Base.astro), Markdown (remark/rehype, KaTeX, typography)
-wrangler.jsonc       Cloudflare: name, domain, static assets from dist/, Worker only for /api/* (run_worker_first), D1 binding of the survey, see _docs/hosting.md
-worker/index.js      Worker code: only /api/umfrage (temporary survey on /projektarbeit); every other URL is served as static assets without it
-migrations/          D1 schema of the survey (wrangler d1 migrations)
+wrangler.jsonc       Cloudflare: name, domain, static assets from dist/, see _docs/hosting.md
 package.json         Dependencies (exact versions) and scripts: dev, build, preview, check, test
 .github/workflows/deploy.yml  Type check, tests, build, deploy (see "Checking")
 src/
@@ -145,8 +143,7 @@ Only what Astro builds from `src/pages/` plus the contents of `public/` is publi
 - Still strict: privacy (no third-party requests, everything bundled locally, npm libraries only after the license check), phone width, dark mode via the CSS variables, readable print. Text, numbers and static charts stay readable without JavaScript; only the controls need it.
 - Texts and numbers only from the report, the handout and the aggregated results of the project repo `josija-nydegger/projektarbeit-2`; invent nothing.
 - Parts: data `src/data/projektarbeit/*.json` (aggregates only, no single bridge; regenerate with `"<project folder>/.venv/bin/python" -I _skripte/projektarbeit-daten.py "<project folder>"`), calculator core `src/lib/projektarbeit/pc.js` (test `_tests/projektarbeit-pc.test.mjs`), SVG charts `src/lib/projektarbeit/diagramme.js` (drawn at build time and redrawn in the browser), map `src/components/projektarbeit/Karte.astro` (U.S. Census Bureau 2024 outlines), client `src/scripts/projektarbeit.ts`, styles `src/styles/projektarbeit.css`.
-- **Audience survey (temporary, until Friday 18.12.2026 24:00 Swiss time):** block `#umfrage` below the table of contents, hidden without JavaScript and after the end date (client-side check; the Worker refuses answers after it too). Questions, wording and options were set by the user (15.12.2026): role first, addressed with "Sie"; whoever picks "Studierende" is addressed with "du" from question 2 on. Questions and validation `src/lib/projektarbeit/umfrage.js` (shared by Worker, client and test `_tests/projektarbeit-umfrage.test.mjs`), client `src/scripts/umfrage.ts`, styles at the end of `src/styles/projektarbeit.css`, Worker `worker/index.js`, D1 database `projektarbeit-umfrage` (EU jurisdiction), schema `migrations/`. Stored: random per-device ID, question, answer, minute; no IP, no user agent, no cookies. The page shows only aggregated counts, refreshed every 3 s; `/projektarbeit#live` is a full-screen view of the public results for the projector (no voting, nothing stored on the device, Esc closes); the talk rating and the free-text comment are private (`privat: true`, said so in the question) and never public (read them with the commands in `_docs/hosting.md`). Privacy pages describe it (section `#umfrage` / `#survey`); data deleted by 31.01.2027.
-- **Removing the survey** (after 18.12.2026, one commit): delete the `#umfrage` div and the `umfrage` import in `projektarbeit.astro`, `src/scripts/umfrage.ts`, the survey block in `projektarbeit.css`, `src/lib/projektarbeit/umfrage.js`, its test and its entry in the `test` script, `worker/`, `migrations/`; in `wrangler.jsonc` remove `main`, `assets.binding`, `assets.run_worker_first` and `d1_databases`; restore the check "Kein eigener Worker-Code" in `_tests/website.test.js`; update this file and `_docs/hosting.md`. Keep the privacy sections until the database is deleted (`npx wrangler d1 delete projektarbeit-umfrage`, by 31.01.2027), then remove them from both privacy pages.
+- **Audience survey (ended):** ran on the day of the talk (16.12.2026) and was removed the same day (3 participants; results saved locally in the project folder, `meetings/`, not in this repo). The D1 database `projektarbeit-umfrage` still exists: delete it by 31.01.2027 (`npx wrangler d1 delete projektarbeit-umfrage`, see `_docs/hosting.md`), then remove the survey sections `#umfrage` / `#survey` from both privacy pages and this bullet.
 
 ### Projects (`src/pages/index.astro`, section "Projekte")
 - Same structure as works; tags for links (`Code`, `Demo`) and technologies. Links always `<a class="tag">` (get border and ↗ automatically), pure info tags `<span class="tag">`.
