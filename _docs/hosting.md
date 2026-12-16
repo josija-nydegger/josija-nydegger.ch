@@ -15,7 +15,7 @@ Reference for anything touching the domain, DNS, Cloudflare or the deploy pipeli
 ## Cloudflare Workers (static assets)
 
 - Worker `josija-nydegger` in the Cloudflare account, configured by `wrangler.jsonc`: Cloudflare serves `dist/` as static assets.
-- No Worker code (no `main`): every request is served from the static assets. From 15. to 16.12.2026 a Worker ran only for `/api/*` (survey on `/projektarbeit`, `run_worker_first`); removed after the talk.
+- No Worker code (no `main`): every request is served from the static assets. From 15. to 16.12.2026 a Worker ran only for `/api/*` (survey on `/projektarbeit`, `run_worker_first`); removed after the talk, D1 database `projektarbeit-umfrage` deleted on 16.12.2026.
 - `html_handling: "auto-trailing-slash"`: `cv.html` is served at `/cv` (`/cv.html` → `/cv`), `folder/index.html` at `/folder/` (`/folder` and `/folder/index.html` → `/folder/`, each 307).
 - `not_found_handling: "404-page"`: unknown URLs get `404.html` with status 404.
 - `public/_redirects`: permanent 301 redirects for the former `.html` URLs (`/cv.html`, `/en/cv.html`, `/datenschutz.html`, `/en/privacy.html`, the two QR-tool pages). Cloudflare does not serve the file itself. New pages need no entry.
@@ -47,16 +47,6 @@ Reference for anything touching the domain, DNS, Cloudflare or the deploy pipeli
 - **Cloudflare Access protects all version URLs** (dashboard: Workers & Pages → `josija-nydegger` → tab **Domains** → Worker URL → **Preview** (turn on, then enable Cloudflare Access; policy: only the owner's email address). Cloudflare also sends `X-Robots-Tag: noindex` on `workers.dev` previews automatically. The setting `preview_urls` takes effect with `wrangler deploy`, not with `versions upload`). Sign-in with a one-time code by email, then valid for the session duration set in Access. Search engines cannot reach the previews, so no duplicate content. Without Access the previews would be public: never remove it.
 - Umami does not count previews (`data-domains` allows only the own domain). Cloudflare is already the host, so the privacy pages need no change.
 - Previews use the same build and the same routing as production.
-
-## Survey database (D1, to delete)
-
-The survey on `/projektarbeit` (talk of 16.12.2026) has ended and its code is removed. The D1 database `projektarbeit-umfrage` (EU jurisdiction, table `antworten`: random device ID, question, answer, minute) is no longer bound to the site but still exists. The privacy pages promise deletion by **31.01.2027**:
-
-```
-npx wrangler d1 delete projektarbeit-umfrage
-```
-
-Then remove the sections `#umfrage` (datenschutz) and `#survey` (en/privacy) and the note in `CLAUDE.md`. Results are saved locally in the project folder (`meetings/2026-12-16-umfrage-vortrag.md`).
 
 ## Testing like a browser
 
