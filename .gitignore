@@ -11,3 +11,6 @@ _normen/
 
 # Claude Code: lokale Einstellungen (launch.json)
 .claude/
+
+# macOS: Ordneransicht des Finders
+.DS_Store
