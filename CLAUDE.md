@@ -9,8 +9,26 @@ Read the reference docs when a task touches their topic:
 |---|---|
 | `_docs/hosting.md` | Domain, DNS, email records, Cloudflare configuration, deployment, history and lessons learned |
 | `_docs/tools.md` | How a tool is built (shared layout, CSS, app/PWA), new tool step by step, approved norm values, the unit converter |
+| `_docs/blog.md` | Blog posts: file names, front matter, images, formulas, typography, translations |
+| `_docs/projektarbeit.md` | The page `/projektarbeit`: relaxed rules, data, calculator, charts |
+| `_docs/navigation.md` | Menu and search |
+| `_docs/structure.md` | Every folder and file that matters |
 | `_tests/README.md` | What each test checks |
 | `_notizen/` | Working notes in German: tool ideas and status (`tool-ideen.md`), log of the Jekyll → Astro migration |
+
+## Working autonomously
+
+Pick a sensible default for routine decisions and mention it in the report. Work without stopping up to an open PR with passing checks, then report with the preview link (see "Previews" in `_docs/hosting.md`). **Merge only when asked:** merging publishes the site.
+
+Interrupt the user only for:
+
+- anything destructive or hard to undo: deleting content or unmerged branches, force-pushing, rewriting git history;
+- changes to domain, DNS, email or Cloudflare settings;
+- anything that costs money or creates a new paid service;
+- secrets only the user can enter: ask with T3 Code's private secret card (`request_secret`), never in the chat;
+- publishing personal data that is not on the site yet;
+- content or design decisions that are unclear and expensive to undo if guessed wrong, and everything marked "ask first" below;
+- being blocked after a couple of attempts.
 
 ## Principles
 
@@ -51,61 +69,17 @@ Read the reference docs when a task touches their topic:
 ### Working style
 
 - Keep changes small. Reuse components and helpers (`src/components/`, `src/lib/`) and existing CSS classes.
-- Work on a branch and open a PR; a push to `main` deploys.
+- Work on a branch and open a PR, never push to `main` directly: a push to `main` deploys.
 - Commit messages short and in German, e.g. `Blog: Beitrag zu IfcOpenShell` or `Arbeiten: PDF Projektarbeit BFH`.
 
 ## Structure
 
-```
-astro.config.mjs     Astro: domain, output format 'preserve', prefetch on hover (PDF links excluded in Base.astro), Markdown (remark/rehype, KaTeX, typography)
-wrangler.jsonc       Cloudflare: name, domain, static assets from dist/, see _docs/hosting.md
-package.json         Dependencies (exact versions) and scripts: dev, build, preview, check, test
-.github/workflows/deploy.yml  Type check, tests, build, deploy (see "Checking")
-src/
-  content.config.ts  Collection "blog": folder, file names, required front matter
-  content/blog/      German blog posts (→ /blog/:slug/), English ones in content/blog/en/ (→ /en/blog/:slug/)
-  data/site.ts       Title, description, domain, emailB64, social links, absoluteUrl(), pagePath()
-  data/i18n.ts       Fixed texts of shared layouts/components in DE and EN, date format
-  data/pages.ts      Pages with a counterpart in the other language (ref → URL per language)
-  data/tools.ts      Tool list for /tools/ and /en/tools/ (title, description, tags in DE and EN)
-  layouts/Base.astro Shared layout: <head>, hreflang, menu, language switch, footer, inline scripts
-  layouts/Post.astro Blog post layout (date, reading time, older/newer)
-  layouts/Tool.astro Layout of every tool: head, top bar, footer, manifest; behavior from scripts/tool-page.ts
-  components/        Nav, Seo (title, link preview, JSON-LD), BlogList (3 newest on the home page), PersonJsonLd, Umami, Search (Ctrl/⌘ K palette, see "Menu")
-  lib/posts.ts       Posts: date/language/URL from the file name, reading time, older/newer, counterpart, postUrl()
-  lib/feed.ts        Atom feeds
-  lib/einheiten.ts   Calculation core of the unit converter (pure TypeScript functions)
-  lib/tools/<name>.js Calculation cores of the other tools (pure functions, tested in _tests/)
-  lib/tool-app.ts    Manifest and service worker of each tool (PWA), from data/tools.ts
-  scripts/           Client code: tool-page.ts (shared tool behavior), tool-sw.js (service worker template), tools/<name>.js (UI of each tool)
-  lib/remark-math-extras.mjs  $$…$$ alone in a paragraph = block formula; remembers whether a post has formulas
-  styles/style.css   The whole site design
-  styles/tool.css, tool-form.css  Shared design of the tools (frame; form components)
-  pages/             All pages and endpoints, path = URL (see "URLs")
-    index, cv, datenschutz, 404, tools/index, blog/index, blog/[slug]     German (404 in English, one for all)
-    en/index, en/cv, en/privacy, en/tools/index, en/blog/index, en/blog/[slug]   English
-    feed.xml.ts, en/feed.xml.ts, sitemap.xml.ts                         Feeds and sitemap
-    style.css.ts                                                        Former URL /style.css (same content as src/styles/style.css)
-    tools/<name>/index.astro                                            One tool each (Tool layout, German only)
-    tools/[tool]/manifest.webmanifest.ts, sw.js.ts                      App manifest and service worker of every tool
-public/              Published unchanged
-  tools/<name>/icons/  Icons of one tool: icon.svg and the PNGs from _skripte/icons.mjs (home screen, app)
-  QR-tool/           Unchanged copy of QR-Reader.html and QR-Streamer.html from the repo QR-tool; change them there and copy here. Exempt from the site rules (CDN libraries, no Umami, no privacy footer); the tests skip this folder
-  assets/katex/      KaTeX 0.16.47 (MIT): only katex.min.css and .woff2 fonts
-  images/            profil.jpg, og-image.jpg, projekte/ (project icons), blog/ (post images)
-  arbeiten/          PDFs of academic works, original only
-  favicon.svg, favicon.ico, favicon-32.png, apple-touch-icon.png   Site icon "Statik & Code" (source: G:\Meine Ablage\personal_website\favicon 3.0)
-  _redirects         Cloudflare: 301 from the former .html URLs (/cv.html → /cv …)
-  _headers           Cloudflare: browser caching (/_astro/ one year immutable; images, icons, KaTeX one day), see _docs/hosting.md
-  robots.txt, google385c59b71b73dd03.html   Sitemap pointer; Google Search Console verification (do not delete or change)
-_docs/               Reference docs for Claude (English), see table above
-_notizen/            Working notes (German)
-_drafts/vorlage.md   Template for new posts
-_tests/              Tests (Node.js), see _tests/README.md
-_skripte/icons.mjs   Exports tool icons from icons/icon.svg to PNG (local Chrome/Edge, no dependency; `node _skripte/icons.mjs <name>`)
-ANLEITUNG.md         PDF upload guide (German)
-README.md            Repo description (German)
-```
+Full file list: `_docs/structure.md`. The main places:
+
+- `src/pages/`: all pages and endpoints, path = URL; `src/layouts/` and `src/components/`: shared parts
+- `src/content/blog/`: posts; `src/data/`: site data, page pairs, tool list, shared texts in both languages
+- `src/lib/` (calculation cores in `src/lib/tools/`), `src/scripts/` (client code), `src/styles/` (`style.css` is the whole site design)
+- `public/`: published unchanged. `public/QR-tool/` is an unchanged copy from the repo `QR-tool`: change it there and copy it here; it is exempt from the site rules. Do not delete or change `google385c59b71b73dd03.html`.
 
 Only what Astro builds from `src/pages/` plus the contents of `public/` is published. Everything else (`_docs/`, `_tests/`, `_notizen/`, Markdown files in the root) is not.
 
@@ -120,17 +94,7 @@ Only what Astro builds from `src/pages/` plus the contents of `public/` is publi
 ## Conventions
 
 ### Blog posts
-- File: `src/content/blog/YYYY-MM-DD-title-with-hyphens.md` (lowercase, no umlauts). The date is the publication date, the rest the URL (`/blog/title-with-hyphens/`). Files without a leading date are not posts. Markdown `.md`, not `.mdx` (curly braces in formulas).
-- Required front matter (the build stops with a message otherwise): `title`, `description` (one sentence for blog overview and link preview), `ref` (short id). Optional: `image` (own link preview with large image, ideally 1200×630), `tags: [A, B]` (shown in the blog overview), `last_modified_at` (feed and sitemap), `slug`, `date`, `published: false`. Template: `_drafts/vorlage.md`.
-- English translation: `src/content/blog/en/YYYY-MM-DD-english-title.md` with the **same `ref`**. Without a counterpart, the language switch leads to the other language's blog overview.
-- Posts dated in the future appear with the first build on or after that day (next push to `main`, or run the Action manually).
-- The layout adds reading time (~200 words/minute), links to the older/newer post in the same language, and a grey `#` left of every h2–h4, in the page margin (visible on hover; click sets the URL to the heading and copies it, without a message; on touch devices no `#`, tapping the heading jumps to it; added by a script, so not in feeds or without JavaScript). Heading ids come from Astro.
-- Blog overview `/blog/` and `/en/blog/`: all posts of the language, newest first, with description and tags (built like `/tools/`). The home page shows only the 3 newest (title and date, `BlogList.astro`) with "Alle Beiträge →".
-- Images with fixed width as HTML: `<img src="/images/blog/bild.png" alt="…" width="480" loading="lazy">`. Images go to `public/images/blog/`.
-- Link from a project on the home page to a post: `postUrl(ref, lang)` from `src/lib/posts.ts`, and show the tag only once the post is published (see QR-tool), otherwise the link test fails before the publication date.
-- Formulas (LaTeX, typeset by KaTeX at build time, no KaTeX JavaScript in the browser; stylesheet only on posts with formulas): inline `$…$`, block `$$…$$` alone in a paragraph (or `$$` on separate lines). A literal dollar sign: `\$` or `<span class="nomath">$</span>`. Broken formulas render red instead of failing the build, so check the preview.
-- Automatic typography: `"…"` → “…”, `--` → –, `---` → —, `...` → …. Not applied to title and description in the front matter.
-- Posts written in Obsidian: convert wikilinks `[[...]]` to normal Markdown links, move images to `public/images/blog/` and link them absolutely.
+- Read `_docs/blog.md` before writing or changing posts. File: `src/content/blog/YYYY-MM-DD-title-with-hyphens.md`, English translation in `src/content/blog/en/` with the **same `ref`**. Template: `_drafts/vorlage.md`.
 
 ### Works (`src/pages/index.astro`, section "Arbeiten")
 - Newest first. One entry is an `<li class="item">` with `item-head`, `item-title`, `item-year`, `item-sub`.
@@ -138,21 +102,15 @@ Only what Astro builds from `src/pages/` plus the contents of `public/` is publi
 - Always add to `src/pages/en/index.astro` too: title in the original, only the description translated.
 
 ### Semester project page `/projektarbeit` (exception to some rules)
-- `src/pages/projektarbeit.astro`, German only (no English page, decided December 2026). QR codes on the slides and the printed handout point here: **never change the URL**. PDFs: `public/arbeiten/projektarbeit-bfh-einsturzwahrscheinlichkeit-bruecken.pdf` and `…-handout.pdf`.
-- It is an interactive handout, so the "Look" and "JavaScript" rules are relaxed **for this page only**: more JavaScript than ~50 KB, own page-scoped styles beyond the existing classes, interactive charts, tooltips and functional transitions (respecting `prefers-reduced-motion`) are fine where they make the calculator and the data easier to explore. Prefer vanilla TypeScript; UI frameworks/islands still only after asking.
-- Still strict: privacy (no third-party requests, everything bundled locally, npm libraries only after the license check), phone width, dark mode via the CSS variables, readable print. Text, numbers and static charts stay readable without JavaScript; only the controls need it.
-- Texts and numbers only from the report, the handout and the aggregated results of the project repo `josija-nydegger/projektarbeit-2`; invent nothing.
-- Parts: data `src/data/projektarbeit/*.json` (aggregates only, no single bridge; regenerate with `"<project folder>/.venv/bin/python" -I _skripte/projektarbeit-daten.py "<project folder>"`), calculator core `src/lib/projektarbeit/pc.js` (test `_tests/projektarbeit-pc.test.mjs`), SVG charts `src/lib/projektarbeit/diagramme.js` (drawn at build time and redrawn in the browser), map `src/components/projektarbeit/Karte.astro` (U.S. Census Bureau 2024 outlines), client `src/scripts/projektarbeit.ts`, styles `src/styles/projektarbeit.css`.
-- **Audience survey (ended):** ran on the day of the talk (16.12.2026), then code and D1 database were removed (results saved locally in the project folder, `meetings/`, not in this repo).
+- **Never change the URL:** QR codes on the slides and the printed handout point to it.
+- The "Look" and "JavaScript" rules are relaxed for this page only; privacy, phone width, dark mode and print stay strict. Texts and numbers only from the report, the handout and the aggregated results; invent nothing. Read `_docs/projektarbeit.md` before changing it.
 
 ### Projects (`src/pages/index.astro`, section "Projekte")
 - Same structure as works; tags for links (`Code`, `Demo`) and technologies. Links always `<a class="tag">` (get border and ↗ automatically), pure info tags `<span class="tag">`.
 - Project icon: round, 160×160 px, in `public/images/projekte/`, before the title: `<img class="item-icon" src="/images/projekte/NAME.png" alt="" width="40" height="40" loading="lazy">`.
 
-### Menu
-- Top left on all pages with the `Base` layout: Start (EN: Home) · CV · Tools · Blog, language switch on the right. Active item via `ref` (`home`, `cv`, `tools`, `blog`) or blog post.
-- **Search** (`src/components/Search.astro`): field "Suchen"/"Search" left of the language switch, opens with a click, Ctrl/⌘ K or `/`. The index (pages, home sections, tools, posts of the page's language) is written into each page at build time; searching runs only in the browser, nothing is sent. New pages or home sections that should be findable go into the `pages` list there. Quick actions (listed first): copy page link, save CV as PDF (`/cv#pdf` opens the print dialog), light/dark/system (clicks the footer buttons), write/copy email (from `emailB64`), LinkedIn/GitHub; no Umami events. Hidden without JavaScript.
-- New main pages get their own `ref` in `src/data/pages.ts` and, if they belong in the menu, an entry in `src/components/Nav.astro` (both languages). The CV has no back button; the menu replaces it.
+### Menu and search
+- Read `_docs/navigation.md` before changing them. New main pages get a `ref` in `src/data/pages.ts` and, if they belong in the menu, an entry in `src/components/Nav.astro` (both languages); findable pages and home sections also go into the `pages` list in `src/components/Search.astro`.
 
 ### CV and structured data
 - The CV has its own print view (`@media print` in `src/styles/style.css`): always light, no navigation, no page breaks inside an entry.
@@ -183,8 +141,9 @@ Non-negotiable for every tool (details and the full checklist in `_docs/tools.md
 
 - **Once:** install Node.js 24, then `npm install`.
 - **Preview:** `npm run dev` (<http://localhost:4321>). Built site exactly as on Cloudflare: `npm run build`, then `npx wrangler dev`; with curl send `-H "Sec-Fetch-Mode: navigate"`, because Cloudflare treats browser page requests differently.
+- **Look at visual changes yourself**, in light and dark: phone width in the iOS Simulator (T3 Code device tools), desktop in a browser. If the simulator isn't available, use a browser at phone width and say so in the report.
 - **Before every commit:** `npm run check` (types) and `npm test` (tool calculation cores against formulas, tables and FE; the unit converter; two full builds checking all pages, former URLs, email not in plain text, language switch, internal links, feeds, sitemap, formulas, redirects, app/PWA of every tool). Details: `_tests/README.md`. When a blog feature changes, update the test post in `_tests/fixtures/blog` and its check together.
-- **Deploy:** push to `main` runs `.github/workflows/deploy.yml` (types, tests, build, `wrangler deploy`, ~1–2 minutes). If a step fails, the previous site stays online; errors are in the **Actions** tab. Pull requests are only built and checked. After changes to domain, DNS or Cloudflare settings: `node _tests/live-pruefung.js`.
+- **Deploy:** push to `main` runs `.github/workflows/deploy.yml` (types, tests, build, `wrangler deploy`, ~1–2 minutes). If a step fails, the previous site stays online; errors are in the **Actions** tab. Pull requests are built and checked, and uploaded as a preview protected by Cloudflare Access, not published (`_docs/hosting.md`). After changes to domain, DNS or Cloudflare settings: `node _tests/live-pruefung.js`.
 - **Cache:** after changing the Markdown plugins (`astro.config.mjs`, `src/lib/remark-math-extras.mjs`), delete `.astro/` and `node_modules/.astro/`.
 - **Dependencies:** exact versions. When updating `katex`, also copy `katex.min.css` and the `.woff2` fonts from `node_modules/katex/dist/` to `public/assets/katex/` and update `VERSION.txt`.
 - Check links and file names for exact spelling.
